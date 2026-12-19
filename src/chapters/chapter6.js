@@ -186,7 +186,7 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
 
     if (imgAspect > viewAspect) {
       sw = img.naturalHeight * viewAspect;
-      // Slightly left-of-center bias to drop brown door on right of bh.jpg
+      // Slightly left-of-center bias to center Sakshi & rose bouquet
       sx = (img.naturalWidth - sw) * 0.36;
     } else {
       sh = img.naturalWidth / viewAspect;
@@ -195,6 +195,32 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
 
     sCtx.drawImage(img, sx, sy, sw, sh, 0, 0, LOGICAL_W, LOGICAL_H);
     const pixels = sCtx.getImageData(0, 0, LOGICAL_W, LOGICAL_H).data;
+
+    // Pre-render oval-masked, 1:1 pixel-aligned photo canvas so word->photo dissolve has 0px shift
+    const alignedPhotoCanvas = document.createElement('canvas');
+    alignedPhotoCanvas.width = LOGICAL_W * dpr;
+    alignedPhotoCanvas.height = LOGICAL_H * dpr;
+    const apCtx = alignedPhotoCanvas.getContext('2d');
+    apCtx.scale(dpr, dpr);
+    apCtx.save();
+    apCtx.beginPath();
+    apCtx.ellipse(LOGICAL_W * 0.49, LOGICAL_H * 0.47, LOGICAL_W * 0.45, LOGICAL_H * 0.46, 0, 0, Math.PI * 2);
+    apCtx.clip();
+    apCtx.drawImage(img, sx, sy, sw, sh, 0, 0, LOGICAL_W, LOGICAL_H);
+    apCtx.restore();
+    // Soft radial vignette feather around ellipse edge
+    apCtx.save();
+    apCtx.globalCompositeOperation = 'destination-in';
+    apCtx.translate(LOGICAL_W * 0.49, LOGICAL_H * 0.47);
+    apCtx.scale(1, (LOGICAL_H * 0.46) / (LOGICAL_W * 0.45));
+    const maskGrad = apCtx.createRadialGradient(0, 0, LOGICAL_W * 0.24, 0, 0, LOGICAL_W * 0.45);
+    maskGrad.addColorStop(0, 'rgba(0, 0, 0, 1)');
+    maskGrad.addColorStop(0.72, 'rgba(0, 0, 0, 0.94)');
+    maskGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    apCtx.fillStyle = maskGrad;
+    apCtx.fillRect(-LOGICAL_W, -LOGICAL_H, LOGICAL_W * 2, LOGICAL_H * 2);
+    apCtx.restore();
+    photo._alignedCanvas = alignedPhotoCanvas;
 
     // Oval bounds around her face, hair, upper body and bouquet
     const ovalCx = LOGICAL_W * 0.49;
@@ -261,23 +287,30 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
       const centerL = (lumRaw[idx] - pLow) / lumSpan;
       const gx = (lumRaw[idx + 1] - lumRaw[idx - 1]) / lumSpan;
       const gy = (lumRaw[idx + LOGICAL_W] - lumRaw[idx - LOGICAL_W]) / lumSpan;
-      const edgeMag = Math.min(1, Math.sqrt(gx * gx + gy * gy) * 1.45);
+      const edgeMag = Math.min(1, Math.sqrt(gx * gx + gy * gy) * 1.65);
       const avgNeighbor =
         (lumRaw[idx - 1] + lumRaw[idx + 1] + lumRaw[idx - LOGICAL_W] + lumRaw[idx + LOGICAL_W]) * 0.25;
       const normNeighbor = (avgNeighbor - pLow) / lumSpan;
 
-      // Unsharp contrast + subtle edge darkening so eyes, brows & smile stay crisp at 390px
-      const sharpened = Math.max(
-        0,
-        Math.min(1, centerL + 0.52 * (centerL - normNeighbor) - edgeMag * 0.22)
-      );
-
       const p = idx * 4;
+      const r = pixels[p];
+      const g = pixels[p + 1];
+      const b = pixels[p + 2];
+
+      // Neutral wall separation: lift flat grey wall pixels behind head/shoulders toward paper bright
+      const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+      const isFlatWall = chroma < 18 && centerL > 0.44 && edgeMag < 0.18;
+
+      let sharpened = centerL + 0.62 * (centerL - normNeighbor) - edgeMag * 0.32;
+      if (isFlatWall) {
+        sharpened = Math.max(sharpened, 0.88);
+      }
+
       return {
-        lum: sharpened,
-        r: pixels[p],
-        g: pixels[p + 1],
-        b: pixels[p + 2],
+        lum: Math.max(0, Math.min(1, sharpened)),
+        r,
+        g,
+        b,
       };
     }
 
@@ -287,7 +320,7 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
     layoutTokens = [];
     lineBaselines = [];
 
-    const lineSpacing = 6.5;
+    const lineSpacing = 4.9;
     const topY = Math.round(ovalCy - ovalRy + 12);
     const bottomY = Math.round(ovalCy + ovalRy - 10);
 
@@ -305,26 +338,25 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
       let x = rowLeft;
       let attempts = 0;
 
-      while (x < rowRight - 10 && attempts < 140) {
+      while (x < rowRight - 8 && attempts < 160) {
         attempts++;
 
-        const s = samplePixel(x + 6, y - 2);
+        const s = samplePixel(x + 5, y - 2);
         const darkness = 1.0 - s.lum;
 
         // Oval edge soft feathering
-        const nx = (x + 6 - ovalCx) / ovalRx;
+        const nx = (x + 5 - ovalCx) / ovalRx;
         const radial = Math.sqrt(nx * nx + ny * ny);
-        const ovalEdgeAlpha = radial > 0.84 ? Math.max(0, 1 - (radial - 0.84) / 0.16) : 1.0;
+        const ovalEdgeAlpha = radial > 0.82 ? Math.max(0, 1 - (radial - 0.82) / 0.18) : 1.0;
         if (ovalEdgeAlpha <= 0.04) {
-          x += 6;
+          x += 5;
           continue;
         }
 
-        const dCurve = Math.pow(darkness, 1.18);
+        const dCurve = Math.pow(darkness, 1.15);
         const weight = Math.round((200 + dCurve * 600) / 50) * 50;
-        const fontSize = 5.6 + dCurve * 4.3;
+        const fontSize = 4.4 + dCurve * 4.1;
 
-        // Pick a whole word that fits remaining chord; reserve 400-only scripts for mid/dark tones
         const remaining = rowRight - x;
         let chosen = null;
         let chosenWidth = 0;
@@ -337,12 +369,12 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
             TAMIL_RE.test(candidate) ||
             KANNADA_RE.test(candidate) ||
             MALAYALAM_RE.test(candidate);
-          if (isSouth400Only && darkness < 0.36) continue;
+          if (isSouth400Only && darkness < 0.38) continue;
 
           const fam = fontFamilyForWord(candidate);
           ctx.font = `${weight} ${fontSize.toFixed(1)}px ${fam}`;
           const m = ctx.measureText(candidate);
-          if (m.width <= remaining - 2) {
+          if (m.width <= remaining - 1.5) {
             chosen = candidate;
             chosenWidth = m.width;
             chosenFamily = fam;
@@ -355,11 +387,11 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
           break;
         }
 
-        // Re-sample center & re-measure at final fontSpec so adjacent words never overlap
+        // Re-sample center & re-measure so facial features lock accurately
         const midSample = samplePixel(x + chosenWidth * 0.5, y - 2);
-        const midDark = Math.pow(1.0 - midSample.lum, 1.18);
+        const midDark = Math.pow(1.0 - midSample.lum, 1.15);
         const finalWeight = Math.round((200 + midDark * 600) / 50) * 50;
-        const finalSize = 5.6 + midDark * 4.3;
+        const finalSize = 4.4 + midDark * 4.1;
         const finalFontSpec = `${finalWeight} ${finalSize.toFixed(1)}px ${chosenFamily}`;
         ctx.font = finalFontSpec;
         const finalWidth = ctx.measureText(chosen).width;
@@ -367,12 +399,12 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
           break;
         }
 
-        // Warm letterpress ink subtly tinted toward sampled rose/warm tones
+        // Warm letterpress ink subtly tinted toward rose highlights
         const redBias = Math.max(0, (midSample.r - midSample.g) / 255);
-        const inkR = Math.round(28 + redBias * 58);
-        const inkG = Math.round(22 + redBias * 12);
-        const inkB = Math.round(19 + redBias * 14);
-        const inkAlpha = (0.12 + midDark * 0.86) * ovalEdgeAlpha;
+        const inkR = Math.round(24 + redBias * 64);
+        const inkG = Math.round(18 + redBias * 10);
+        const inkB = Math.round(16 + redBias * 14);
+        const inkAlpha = (0.07 + midDark * 0.91) * ovalEdgeAlpha;
 
         const isFaceRegion =
           x + finalWidth * 0.5 >= faceBox.xMin &&
@@ -381,7 +413,7 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
           y <= faceBox.yMax;
 
         const angle = Math.random() * Math.PI * 2;
-        const spread = 14 + Math.random() * 28;
+        const spread = 14 + Math.random() * 26;
 
         layoutTokens.push({
           word: chosen,
@@ -396,7 +428,7 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
           driftPhase: Math.random() * Math.PI * 2,
         });
 
-        x += finalWidth + (2.6 + (1 - midDark) * 1.4);
+        x += finalWidth + (1.8 + (1 - midDark) * 1.1);
       }
 
       lineIdx++;
@@ -459,9 +491,16 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
 
     ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // Warm printed paper plate fades gently as real photo emerges
+    // Warm printed paper plate fades gently as real aligned photo emerges (0px shift)
     const plateAlpha = Math.min(1, elapsed / 1.4) * (1 - easeInOutQuad(dissolveProgress));
     drawPaperPlate(plateAlpha);
+
+    if (dissolveTriggered && photo._alignedCanvas && dissolveProgress > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = easeInOutQuad(dissolveProgress);
+      ctx.drawImage(photo._alignedCanvas, 0, 0, LOGICAL_W, LOGICAL_H);
+      ctx.restore();
+    }
 
     // Type opacity dissolves cleanly into bh.jpg
     const typeFadeOut = 1 - easeInOutQuad(dissolveProgress);
@@ -520,11 +559,11 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
       ctx.restore();
     }
 
-    // Soft warm light bloom peak around mid-dissolve
+    // Soft warm light bloom peak around mid-dissolve (0px aligned photo already drawn on canvas)
     if (dissolveTriggered) {
       const bloomBell = Math.sin(dissolveProgress * Math.PI);
       bloom.style.opacity = (bloomBell * 0.78).toFixed(3);
-      photo.style.opacity = easeInOutQuad(dissolveProgress).toFixed(3);
+      photo.style.opacity = '0';
     }
 
     // 14s+: Final wish fades in
@@ -592,7 +631,7 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
 
   ScrollTrigger.create({
     trigger: section,
-    start: 'top 38%',
+    start: 'top 55%',
     onEnter: () => {
       if (started) return;
       started = true;

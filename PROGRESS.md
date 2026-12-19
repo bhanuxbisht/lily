@@ -16,18 +16,18 @@
   - [x] Full-bleed WebGL 3D Peony & Rose Bouquet Hero (`src/utils/lilyBouquetWebGL.js`): glowing stardust particle assembly (`0–4.2s`), 9 lush ruffled peonies (coral-rose heart to blush-ivory petals, golden stamens, dewdrop glints), cream & blush roses, pleated blush wrap & silk bow, pointer tilt, and orbiting iridescent blue Morpho butterfly, followed by `"Sakshi, this one is for you."` + `"Begin"`.
   - [x] **3D Coordinate Cuttable Belgian Chocolate Cake** (`src/chapters/chapterCake.js`, `src/utils/chocolateCakeWebGL.js`): pure WebGL point-cloud cake matching `lilyBouquetWebGL.js` (zero pasted cake images or cartoon solids) — 3 dense jittered dark ganache tiers with glossy drips, porcelain stand rim & pedestal, blush/mocha piped rosettes, rolled curls & gold leaf specks, 7 slender candles with flickering flames; holds 5 seconds on entry for her wish, blows out candles with curling smoke wisps, slices out a 3D multi-layered wedge (cocoa sponge + dark ganache + pale blush cream + top candle) toward the viewer, automatically scrolls down into the 22-language wishes, and remains completely visible in its finished cut state whenever scrolled back up until **Relight candles** is clicked.
   - [x] Multilingual wishes (`src/utils/stardustText.js`): 22 languages starting with **English** then **Hindi**, followed by South Indian, Indian, and global scripts, weaving from stardust into crisp serif typography over `blossom-soft.jpg`, with fast cadence (`520ms` enter / `650ms` hold / `380ms` exit) + `"Tap for next"` + Public Domain *Gymnopédie No. 1* prelude MP3 (`assets/audio/chapter1-prelude.mp3`).
-  - [x] Top-right **Test media** panel (`src/utils/testUploader.js`, toggleable via `meta.showTestUploader` in `content.js`) for live preview of local photos (`bh.jpg`, `bl.jpg`, extras) and local audio (`Prelude`, `Aaoge Jab Tum`, `Barso Re Megha`, `Dream Girl`).
+  - [x] Top-right **Test media** panel (`src/utils/testUploader.js`) implemented and toggled cleanly via `meta.showTestUploader` in `content.js` (currently `false` for clean production gift view; set `true` anytime to test audio/photos live).
 - [x] **Phase 3: Chapter 6 (The Reveal — Typographic Portrait)**
-  - [x] Luminance + edge-emphasis sampler for `/assets/photos/bh.jpg` (oval crop dropping right wall & door).
+  - [x] High-contrast CLAHE luminance + facial edge emphasis + flat-wall separation for `/assets/photos/bh.jpg` (`4.9px` crisp baseline spacing, zero cheek holes) plus pre-rendered oval-masked `alignedPhotoCanvas` for **0px-shift pixel alignment** during the warm bloom dissolve.
   - [x] Whole-word horizontal baseline typesetting using `Newsreader Variable` (`200`–`800` weight) + `Noto Serif Devanagari Variable` + South Indian `Noto Serif` fonts; waits for `document.fonts.ready` & explicit `document.fonts.load(...)`.
   - [x] 15s timeline: 0–2s quiet cloud drift, 2–9s line-by-line top-to-bottom settle with slim baseline guide rule (inner face forms last), 9–11s hold, 11–14s warm light bloom dissolving into photo (synced via Web Audio `AnalyserNode` around `dissolveCueSec`), 14s+ `"Happy Birthday, Sakshi"`, `CLOSING` line, soft petals, and `"Watch again"`.
   - [x] Visually verified legibility at `390x844` using `?demo=1` with real portrait photo.
-- [x] **Phase 4: Chapter 2 (Verse Slot) & Chapter 3 (Landour — Beats a–g)**
-  - [x] Chapter 2 conditional rendering (`showVerse` & empty-line guard; verified clean skip when empty).
-  - [x] Chapter 3 beats `a`–`g`: misty hills (`landour-mist.jpg`), valley wildlife/blossom montage, chai steam canvas + pink silk detail, waterfall + `"Barso Re Megha"` cue, slow rain + kinetic fabric/rain motion + optional `songLineA`/`songLineB` slots, peacock (`8th wonder`), and WebGL GLSL `rainToSnow` shader + farmers' line.
-- [x] **Phase 5: Chapter 4 (Gallery) & Chapter 5 (The Tears)**
-  - [x] Editorial spread (`full-bleed` for `bh.jpg`, `inset` for `bl.jpg`, `pair-left`/`pair-right` support for extra photos), slow scroll scale, tap-to-enlarge lightbox.
-  - [x] Chapter 5 calm river still with WebGL `riverShimmer` shader, smile brightness lift, and specular diamond-glint highlight on the tear beat.
+- [x] **Phase 4: Chapter 2 (Dil Se Dil Verse) & Chapter 3 (Landour — Beats a–g)**
+  - [x] **Chapter 2** (`src/chapters/chapter2.js`): populated with user's 4 Devanagari lines (`"वो ताज़गी है जिससे फूल भी जले"` / `"चमक से चाँद भी ढले"` / `"है सादगी जैसे लोरी हो कोई"` / `"वो जैसे चाँदनी खिले"`) over Sakshi's portrait (`assets/photos/verse-sakshi.jpg`), positioned cleanly in the upper curtain space above her face on mobile and side-by-side editorial layout on desktop, with sequential timed + scroll poetic reveals, mood color/brightness shifts, and automatic crossfade into `dilSeDil` (`/assets/audio/dil-se-dil.mp3` + Test media upload slot, falling back smoothly to the piano prelude if the MP3 isn't added yet).
+  - [x] Chapter 3 beats `a`–`g`: cohesive warm Hinglish narrative written specifically for Sakshi's birthday (all DM/word-limit artifacts & stock rabbit/cow clutter removed); misty hills, valley blossoms & birds, steaming chai + `sakshi-saree-flash-landour.jpg` inset, waterfall, slow rain, peacock, and WebGL GLSL `rainToSnow` shader.
+- [x] **Phase 5: Chapter 4 (Gallery) & Chapter 5 (Calm River — For Your Smile)**
+  - [x] Editorial spread using Sakshi's real photos (`full-bleed` for `bh.jpg`, `inset` for `bl.jpg`) paired with `sakshi-saree-flash-landour.jpg` (`pair-left`) and `sakshi-saree-flash-curtains.jpg` (`pair-right`), slow scroll scale, tap-to-enlarge lightbox, and cohesive birthday captions.
+  - [x] Chapter 5 transformed into `"Calm River (For Your Smile)"` with WebGL `riverShimmer` shader brightening on her smile — removed sadness, crying/tears, tsunami, and slang so the entire closing arc stays joyful.
 - [x] **Phase 6: Audio Engine**
   - [x] Web Audio API + HTML5 Audio hybrid (`SoundDirector`), iOS unlock on `"Begin"`, preloads only `aaogeJabTum`, streams `barsoReMegha`, `dreamGirl`, and ambient tracks (`birdsong`, `waterfall`, `rain`, `wind`) on demand, handles `visibilitychange` interruptions, crossfades, and visible `"Mute"` + `"now playing"` bar.
 - [x] **Phase 7: Polish, Performance & Documentation**
@@ -38,6 +38,8 @@
 ## Caption Slots Marked `REPLACE ME` in `content.js`
 - `chapter4.photos[0]` (`bh.jpg`): `"ek phool aur usse bhi pyari muskaan"` — **REPLACE ME**
 - `chapter4.photos[1]` (`bl.jpg`): `"coffee ke saath thodi si masti aur open hair"` — **REPLACE ME**
+- `chapter4.photos[2]` (`sakshi-saree-flash-landour.jpg`): `"shaam ki thandi hawa, hath mein phool aur woh noor"` — **REPLACE ME**
+- `chapter4.photos[3]` (`sakshi-saree-flash-curtains.jpg`): `"bas yehi muskaan hamesha bani rahe"` — **REPLACE ME**
 
 ## Verification Results (Headless Chromium, `?demo=1`)
 - **Production Bundle**: `dist/index.html` (`1.30 kB`), CSS (`30.88 kB` / `5.85 kB` gzip), JS (`248.40 kB` / `88.52 kB` gzip), built in `1.05s`.
@@ -54,7 +56,7 @@
 4. Added a `?demo=1` query fallback using CC0 Wikimedia portrait `demo-portrait.jpg` solely for verifying the Chapter 6 luminance sampler at 390px while `/assets/photos/bh.jpg` awaits user placement; normal visits without `?demo=1` never show a stand-in face.
 
 ## Not Yet Verified (Requires User Assets / Real Devices)
-- User's private photos (`/assets/photos/bh.jpg`, `/assets/photos/bl.jpg`) and optional video loops (`/assets/media/*.mp4`).
-- User's private audio files (`/assets/audio/aaoge-jab-tum.mp3`, `barso-re-megha.mp3`, `dream-girl.mp3`, and `ambient-*.mp3`), iOS Safari hardware audio unlock, and Web Audio `AnalyserNode` beat-cue timing against the actual `Dream Girl` MP3.
+- Optional video loops (`/assets/media/*.mp4`).
+- User's private audio files (`/assets/audio/dil-se-dil.mp3`, `aaoge-jab-tum.mp3`, `barso-re-megha.mp3`, `dream-girl.mp3`, and `ambient-*.mp3`), iOS Safari hardware audio unlock, and Web Audio `AnalyserNode` beat-cue timing against the actual `Dream Girl` MP3.
 - Real mid-range Android Chrome hardware FPS (expected ~60fps on hardware GPU vs 32–46fps observed under CPU-emulated SwiftShader).
 - Online Google Fonts rendering for secondary Chapter 1 scripts (`Bengali`, `Urdu`, `Arabic`, `Japanese`, `Korean`, `Chinese`, `Russian`) inside an internet-connected browser.

@@ -24,3 +24,8 @@ Personal photos (`bh.jpg`, `bl.jpg`) in `/assets/photos/` and music/ambient trac
 | `/assets/media/calm-river.jpg` | Calm river in morning fog | Sergey Pesterev | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Fog_on_the_San_Juan_River.jpg) | CC BY-SA 2.0 |
 | `/assets/media/demo-portrait.jpg` | Portrait for dev verification (CC0 Featured Picture) | Autumn Goodman auttgood | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Mother_Nature,_Summer_(Unsplash).jpg) | CC0 |
 | `/assets/audio/chapter1-prelude.mp3` | Erik Satie — Gymnopédie No. 1 (Solo Piano) | Public Domain Recording | [Internet Archive](https://archive.org/details/Gymnopedie_201309) | Public Domain |
+| `/assets/photos/verse-sakshi.jpg` | Sakshi with pink teddy bear and fresh flower bouquet (Chapter 2 backdrop) | Private gift photo supplied by user | User supplied | Private gift |
+| `/assets/photos/bh.jpg` | Sakshi smiling softly holding red rose & baby's breath (Gallery & Chapter 6 Reveal) | Private gift photo supplied by user | User supplied | Private gift |
+| `/assets/photos/bl.jpg` | Sakshi cafe portrait with takeaway cup (Gallery inset) | Private gift photo supplied by user | User supplied | Private gift |
+| `/assets/photos/sakshi-saree-flash-landour.jpg` | Vintage 35mm flash Landour terrace portrait in blush organza saree | Generated editorial portrait from `verse-sakshi.jpg` & `bh.jpg` | Antigravity Image Generator | Private gift |
+| `/assets/photos/sakshi-saree-flash-curtains.jpg` | Vintage 35mm flash sheer-curtain portrait in blush organza saree | Generated editorial portrait from `verse-sakshi.jpg` & `bh.jpg` | Antigravity Image Generator | Private gift |

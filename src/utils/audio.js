@@ -67,14 +67,22 @@ export class SoundDirector {
     }
   }
 
-  ensureChannel(key, src, { loop = true, label = '' } = {}) {
+  ensureChannel(key, src, { loop = true, label = '', startSec = 0, endSec = null } = {}) {
     if (this.channels.has(key)) return this.channels.get(key);
     const el = new Audio();
     el.preload = 'none';
     el.src = src;
-    el.loop = loop;
+    el.loop = loop && endSec == null;
     el.crossOrigin = 'anonymous';
-    const entry = { el, gain: null, source: null, analyser: null, loaded: false, failed: false, label };
+    const entry = { el, gain: null, source: null, analyser: null, loaded: false, failed: false, label, startSec, endSec };
+    if (endSec != null && endSec > startSec) {
+      el.addEventListener('timeupdate', () => {
+        if (el.currentTime >= endSec) {
+          el.currentTime = startSec;
+          if (loop && el.paused) el.play().catch(() => {});
+        }
+      });
+    }
     el.addEventListener('error', () => {
       entry.failed = true;
     });
@@ -104,9 +112,9 @@ export class SoundDirector {
     }
   }
 
-  async playChannel(key, src, { volume = 0.5, fadeSec = 2.0, loop = true, label = '', isMusic = false } = {}) {
+  async playChannel(key, src, { volume = 0.5, fadeSec = 2.0, loop = true, label = '', isMusic = false, startSec = 0, endSec = null } = {}) {
     if (!this.unlocked) return null;
-    const entry = this.ensureChannel(key, src, { loop, label });
+    const entry = this.ensureChannel(key, src, { loop, label, startSec, endSec });
     if (entry.failed) {
       if (isMusic && label) this.setNowPlaying(label);
       return entry;
@@ -120,6 +128,9 @@ export class SoundDirector {
 
     try {
       if (entry.el.paused) {
+        if (startSec > 0 && entry.el.currentTime < startSec) {
+          try { entry.el.currentTime = startSec; } catch {}
+        }
         entry.el.volume = this.muted ? 0 : (entry.gain ? 1 : volume);
         await entry.el.play();
       }
@@ -148,12 +159,28 @@ export class SoundDirector {
     }
   }
 
-  crossfadeMusic(nextKey, volume = 0.48, fadeSec = 2.4) {
+  async crossfadeMusic(nextKey, volume = 0.48, fadeSec = 2.4) {
     const track = this.config?.tracks?.[nextKey];
     if (!track) return;
 
+    const entry = await this.playChannel(nextKey, track.src, {
+      volume,
+      fadeSec,
+      loop: true,
+      label: track.label,
+      isMusic: true,
+      startSec: track.startSec || 0,
+      endSec: track.endSec ?? null,
+    });
+
+    // If the track file is not present yet (e.g. optional MP3 slot), keep current bed gentle instead of silence
+    const nextReady = entry && !entry.failed && !entry.el?.paused;
     for (const [k, ch] of this.channels.entries()) {
       if (k !== nextKey && this.config?.tracks?.[k]) {
+        if (!nextReady) {
+          if (ch.el && !ch.el.paused) this.fadeGain(ch, Math.min(0.28, volume), 1.4);
+          continue;
+        }
         this.fadeGain(ch, 0, fadeSec);
         setTimeout(() => {
           if (this.activeMusicKey !== k && ch.el && !ch.el.paused) {
@@ -162,14 +189,7 @@ export class SoundDirector {
         }, fadeSec * 1000 + 200);
       }
     }
-
-    return this.playChannel(nextKey, track.src, {
-      volume,
-      fadeSec,
-      loop: true,
-      label: track.label,
-      isMusic: true,
-    });
+    return entry;
   }
 
   playCue(key, volume = 0.36, durationMs = 11000) {

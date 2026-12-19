@@ -10,7 +10,7 @@ export const SITE_CONTENT = {
     recipientName: "Sakshi",
     preloaderText: "Quiet morning in Landour",
     // Set to false before sending the final link to Sakshi
-    showTestUploader: true,
+    showTestUploader: false,
   },
 
   // ---------------------------------------------------------------------------
@@ -67,27 +67,28 @@ export const SITE_CONTENT = {
   },
 
   // ---------------------------------------------------------------------------
-  // CHAPTER 2: THE VERSE (SONG SLOT)
-  // Paste your 4 lines from your note below. If all lines remain empty,
-  // or if showVerse is false, this chapter is skipped cleanly.
+  // CHAPTER 2: THE VERSE (DIL SE DIL)
+  // Custom Hindi stanza over Sakshi's blush teddy & bouquet portrait.
   // ---------------------------------------------------------------------------
   chapter2: {
     showVerse: true,
-    songTitle: "Dil Se Dil...", // Fill exact song title here
-    artist: "",                 // Fill artist name here
-    backdrop: "/assets/media/dusk-mountain.jpg",
-    backdropAlt: "Dusk settling over quiet mountain ridges",
+    showAttribution: false,
+    songTitle: "",
+    artist: "",
+    trackKey: "dilSeDil",
+    backdrop: "/assets/photos/verse-sakshi.jpg",
+    backdropAlt: "Sakshi smiling with a pink teddy bear and bouquet",
     lines: [
-      { text: "", mood: "flowers-turn" },      // [VERSE_LINE_1: paste from your note]
-      { text: "", mood: "moonlight-dim" },     // [VERSE_LINE_2: paste from your note]
-      { text: "", mood: "lullaby-pulse" },     // [VERSE_LINE_3: paste from your note]
-      { text: "", mood: "moonlight-bloom" },   // [VERSE_LINE_4: paste from your note]
+      { text: "वो ताज़गी है जिससे फूल भी जले", mood: "flowers-turn" },
+      { text: "चमक से चाँद भी ढले", mood: "moonlight-dim" },
+      { text: "है सादगी जैसे लोरी हो कोई", mood: "lullaby-pulse" },
+      { text: "वो जैसे चाँदनी खिले", mood: "moonlight-bloom" },
     ],
   },
 
   // ---------------------------------------------------------------------------
-  // CHAPTER 3: LANDOUR (SEVEN BEATS, EXACT WORDS)
-  // Emojis stripped per brief; every Hinglish word preserved verbatim.
+  // CHAPTER 3: LANDOUR (SEVEN COHESIVE MORNING BEATS)
+  // Rewritten for Sakshi's birthday — warm, calm, affectionate, no DM filler.
   // ---------------------------------------------------------------------------
   chapter3: {
     beats: [
@@ -97,30 +98,28 @@ export const SITE_CONTENT = {
         video: "/assets/media/landour-mist.mp4",
         alt: "Misty deodar hills and winding road in Landour after drizzle",
         captions: [
-          "hope u r aware of landour and its peak beauty , which can somehow make your worst day into the best and calmest one after a drizzle!",
+          "Halki si baarish ke baad Landour ki woh thandi hawa... jahan sab kuch thoda tham sa jaata hai, aur din apne aap sabse khoobsurat lagne lagta hai.",
         ],
       },
       {
         id: "b-valley",
         media: "/assets/media/landour-valley.jpg",
         secondaryMedia: [
-          { src: "/assets/media/valley-rabbit.jpg", alt: "Wild rabbit in morning grass" },
-          { src: "/assets/media/valley-bird.jpg", alt: "Mountain bird resting on a branch" },
-          { src: "/assets/media/valley-blossom.jpg", alt: "Blooming cherry tree in mountain mist" },
-          { src: "/assets/media/valley-cow.jpg", alt: "Calm cow grazing on a misty hillside" },
+          { src: "/assets/media/valley-blossom.jpg", alt: "Blooming cherry blossom branch in mountain mist" },
+          { src: "/assets/media/valley-bird.jpg", alt: "Mountain bird resting gently in the pines" },
         ],
         alt: "Blooming blossom tree and gentle valley life in mountain mist",
         captions: [
-          "Yooo the atmosphere and the fresh air , the animals all around ( from the rabbits to the birds chirping to the bloomberg tree and the cows )",
+          "Chidiya ki awaaz, pahadon ki taazgi, aur pedon par khile phool... bilkul waise hi shant aur pyare, jaise tumhara hona.",
         ],
       },
       {
         id: "c-chai",
         media: "/assets/media/landour-chai.jpg",
-        sareeDetailMedia: "/assets/media/pink-silk-breeze.jpg",
-        alt: "Warm steaming cup of chai in morning mist with pale pink fabric edge",
+        sareeDetailMedia: "/assets/photos/sakshi-saree-flash-landour.jpg",
+        alt: "Warm steaming cup of chai in morning mist beside Sakshi on a misty Landour terrace",
         captions: [
-          "and you in a pink saree or whatsoever is your fav one I toh sita ramam fan so it's all her light pink attire I can imagine u in , preety you open hair and out of suddenly while u enjoying the cup of tea ( the smell of tea plus air )",
+          "Subah ki garm chai haath mein, khule baal, aur Sita Ramam jaisi light pink saree... hawa mein udta pallu aur bina kisi wajah ke aayi ek pyari si muskaan.",
         ],
       },
       {
@@ -130,7 +129,7 @@ export const SITE_CONTENT = {
         alt: "Distant mountain waterfall under gathering monsoon clouds",
         cueTitle: "Barso Re Megha",
         captions: [
-          "and now suddenly barso rey megha running in bgm music u waiting for rain , just beside you can hear the voice of a waterfall and the lowkey mountains are what setting the beauty to the nextttt lvl !",
+          "Paas kahin jharne ki awaaz, ghirte hue baadal... aur kisi purane gaane ki tarah baarish ke aane ka intezaar.",
         ],
       },
       {
@@ -139,15 +138,12 @@ export const SITE_CONTENT = {
         video: "/assets/media/landour-rain.mp4",
         alt: "Slow rain droplets falling across green leaves in the hills",
         captions: [
-          "Suddenly indra dev n meri sunli and its barish all around and u forget everything around just seeing the nature view and animals enjoying u also stared dancing like aishwarya and lowkey me staring or niharna and dedicating a lines for your hairs and eyes !Yo the word limit reached here in the msg !! So dedaticting the verse here",
-          "Or you can hear the song in my NOTE ( aaoge jab tum ) a proper vibe",
+          "Aur phir achanak rimjhim baarish shuru ho jaaye... sab kuch bhool kar is pal mein kho jaana, bilkul befikar hokar muskuraate hue.",
         ],
-        // [SONG LINE A: two lines about her eyes, from the song; paste from your note]
         songLineA: [
           "",
           "",
         ],
-        // [SONG LINE B: the line about the rain falling "jhoom jhoom ke"; placed between dance and peacock]
         songLineB: "",
       },
       {
@@ -155,7 +151,7 @@ export const SITE_CONTENT = {
         media: "/assets/media/landour-peacock.jpg",
         alt: "Real peacock fanning its feathers in gentle rain",
         captions: [
-          "(Seeing u dance like that with that joy peacock will start dancing near youuu and you know that will be the 8th wonder )",
+          "Itni saadgi aur khushi dekh kar toh shayad mor bhi saath jhoom uthe — jaise poori vaadi tumhare saath jashn mana rahi ho.",
         ],
       },
       {
@@ -164,7 +160,7 @@ export const SITE_CONTENT = {
         snowMedia: "/assets/media/landour-snow.jpg",
         alt: "First quiet snowfall settling over misty mountain pines",
         captions: [
-          "even the indra dev will continuously pouring the rain and at last with all respect snow will be poured snow fall starts , all the animals including me will be amazed by that and farmers toh will be thanking you that apki wjeh se fasal shi hogyi",
+          "Aur dheere-dheere baarish pehli barf mein badal jaaye... waqt ek pal ko ruk sa jaaye, bas tumhari muskaan aur yeh khoobsurat din hamesha yaad rahe.",
         ],
       },
     ],
@@ -172,8 +168,6 @@ export const SITE_CONTENT = {
 
   // ---------------------------------------------------------------------------
   // CHAPTER 4: GALLERY ("Sakshi, as she is")
-  // Add more photos to /assets/photos and list them here.
-  // Layouts supported: "full-bleed", "inset", "pair-left", "pair-right"
   // ---------------------------------------------------------------------------
   chapter4: {
     heading: "Sakshi, as she is",
@@ -182,56 +176,63 @@ export const SITE_CONTENT = {
         src: "/assets/photos/bh.jpg",
         alt: "Sakshi smiling softly while holding a red rose and baby's breath",
         layout: "full-bleed",
-        // REPLACE ME: user-supplied Hinglish caption
-        caption: "ek phool aur usse bhi pyari muskaan",
+        caption: "haath mein phool aur nazrein jhuka kar aayi woh sabse pyari muskaan",
         useForReveal: true,
       },
       {
         src: "/assets/photos/bl.jpg",
         alt: "Sakshi smiling in a cafe with open hair and a takeaway cup",
         layout: "inset",
-        // REPLACE ME: user-supplied Hinglish caption
-        caption: "coffee ke saath thodi si masti aur open hair",
+        caption: "coffee ke saath thodi si baatein, khule baal aur bina filter ki khushi",
+        useForReveal: false,
+      },
+      {
+        src: "/assets/photos/sakshi-saree-flash-landour.jpg",
+        alt: "Sakshi smiling brightly on a misty Landour terrace in a blush pink organza saree",
+        layout: "pair-left",
+        caption: "Landour ki thandi shaam aur woh light pink saree waala noor",
+        useForReveal: false,
+      },
+      {
+        src: "/assets/photos/sakshi-saree-flash-curtains.jpg",
+        alt: "Sakshi smiling warmly in vintage 35mm flash beside sheer curtains wearing a blush pink saree",
+        layout: "pair-right",
+        caption: "bas aise hi hamesha hasti aur chamakti raho, Sakshi",
         useForReveal: false,
       },
     ],
   },
 
   // ---------------------------------------------------------------------------
-  // CHAPTER 5: THE TEARS (FOR NATURE'S SAKE)
-  // Exact Hinglish words preserved verbatim.
+  // CHAPTER 5: CALM RIVER (FOR YOUR SMILE)
+  // Serene birthday blessing — calm river brightening with her smile.
   // ---------------------------------------------------------------------------
   chapter5: {
     media: "/assets/media/calm-river.jpg",
-    alt: "Still mountain river reflecting soft overcast light",
+    alt: "Still mountain river reflecting soft morning light",
     beats: [
       {
         id: "nature-happy",
         mood: "calm",
-        text: "Tu khush rha kr tbhi pura nature animals aur surroundings khush rhenge , ek tazzgi rahegi hawa m wrna delhi jese haal hojayenge !",
+        text: "Tu khush raha kar Sakshi — tabhi toh yeh hawa, pahad aur poori fitrat khil uthti hai, aur har din ek nayi taazgi se bhar jaata hai.",
       },
       {
         id: "river-smile",
         mood: "brighten",
-        text: "River ke pani m alg mithas hoti jb tu hasti",
+        text: "Nadi ke behte paani mein bhi ek alag si mithas aa jaati hai jab tu bina fikar ke muskuraati hai.",
       },
       {
-        id: "tear-diamond",
+        id: "river-sparkle",
         mood: "glint",
-        text: "aur river k pass tere udaas pan m gira hua ek aashu ka kaan bhi diamond saman hota ! Ma gagan apni putri k aashu bilkul nhi dekh skti aur selab ( tsunami ) le aati h",
-      },
-      {
-        id: "think-of-nature",
-        mood: "humour",
-        text: "Toh malik ap khudkeliye dukhi rho chalega lekin todha nature k bare m socho , apke ek aasu se pura jagat k L lg jate !",
+        text: "Bas aise hi chhoti-chhoti khushiyon mein hasti aur chamakti rehna — kyunki teri ek hasi se poora aasman roshan ho jaata hai.",
       },
     ],
   },
 
   // ---------------------------------------------------------------------------
   // CHAPTER 6: THE REVEAL (FINALE)
-  // Portrait built strictly from whole typeset words of Sakshi, Happy Birthday,
-  // and prose excerpts from LANDOUR & TEARS (never song lyrics).
+  // Crisp whole-word portrait built from Sakshi's name, birthday wishes,
+  // Devanagari verse words, and Landour motifs.
   // ---------------------------------------------------------------------------
   chapter6: {
     referencePhoto: "/assets/photos/bh.jpg",
@@ -240,33 +241,38 @@ export const SITE_CONTENT = {
     replayLabel: "Watch again",
     timings: {
       cloudDriftSec: 2.0,
-      settleEndSec: 9.0,
-      holdEndSec: 11.0,
-      dissolveEndSec: 14.0,
-      totalSec: 15.0,
+      settleEndSec: 8.8,
+      holdEndSec: 11.4,
+      dissolveEndSec: 14.2,
+      totalSec: 15.2,
     },
-    // Whole words & short phrases used to paint the portrait luminance map
     portraitPhrases: [
       "Sakshi",
-      "Happy Birthday",
-      "పుట్టినరోజు శుభాకాంక్షలు",
-      "பிறந்தநாள் வாழ்த்துக்கள்",
-      "ಹುಟ್ಟುಹಬ್ಬದ ಶುಭಾಶಯಗಳು",
-      "ജന്മദിനാശംസകൾ",
-      "जन्मदिन की शुभकामनाएँ",
+      "Happy",
+      "Birthday",
+      "साक्षी",
+      "ताज़गी",
+      "चाँदनी",
+      "सादगी",
+      "मुस्कान",
+      "नूर",
       "Landour",
-      "calmest one after a drizzle",
-      "light pink attire",
-      "open hair",
-      "smell of tea plus air",
-      "dancing like aishwarya",
-      "8th wonder",
-      "snow fall starts",
-      "Tu khush rha kr",
-      "nature animals aur surroundings",
-      "River ke pani m alg mithas",
-      "diamond saman",
-      "ek tazzgi rahegi hawa m",
+      "chai",
+      "pink",
+      "saree",
+      "open",
+      "hair",
+      "smile",
+      "drizzle",
+      "phool",
+      "mithas",
+      "taazgi",
+      "khushi",
+      "Sita",
+      "Ramam",
+      "जन्मदिन",
+      "रोशन",
+      "बर्फ",
     ],
   },
 
@@ -281,6 +287,14 @@ export const SITE_CONTENT = {
         src: "/assets/audio/chapter1-prelude.mp3",
         label: "Gymnopédie No. 1 — Morning Prelude",
         preload: true,
+      },
+      dilSeDil: {
+        src: "/assets/audio/dil-se-dil.mp3",
+        label: "Dil Se Dil",
+        preload: false,
+        // Optional segment cue in seconds if using the full track (e.g. startSec: 52, endSec: 82)
+        startSec: 0,
+        endSec: null,
       },
       aaogeJabTum: {
         src: "/assets/audio/aaoge-jab-tum.mp3",

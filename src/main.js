@@ -137,7 +137,7 @@ async function bootstrap() {
   });
 
   createChapter1(SITE_CONTENT, { parent: stage, sound, reducedMotion });
-  createChapter2(SITE_CONTENT, { parent: stage, reducedMotion });
+  createChapter2(SITE_CONTENT, { parent: stage, sound, reducedMotion });
   createChapter3(SITE_CONTENT, { parent: stage, sound, petals, reducedMotion });
   const ch4 = createChapter4(SITE_CONTENT, { parent: stage, reducedMotion });
   createChapter5(SITE_CONTENT, { parent: stage, sound, petals, reducedMotion });
@@ -172,7 +172,7 @@ async function bootstrap() {
       onUploadAudio: (trackKey, url) => {
         sound.unlock();
         sound.setTrackSource(trackKey, url);
-        if (trackKey === 'chapter1Prelude' || trackKey === 'aaogeJabTum') {
+        if (trackKey === 'chapter1Prelude' || trackKey === 'dilSeDil' || trackKey === 'aaogeJabTum') {
           sound.crossfadeMusic(trackKey, 0.5, 0.8);
         }
       },

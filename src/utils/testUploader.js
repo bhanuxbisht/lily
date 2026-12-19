@@ -48,6 +48,10 @@ export function createTestUploader({
         <input type="file" accept="audio/*" data-audio="chapter1Prelude" />
       </label>
       <label class="test-upload-field">
+        <span>Verse Song (Dil Se Dil)</span>
+        <input type="file" accept="audio/*" data-audio="dilSeDil" />
+      </label>
+      <label class="test-upload-field">
         <span>Landour (Aaoge Jab Tum)</span>
         <input type="file" accept="audio/*" data-audio="aaogeJabTum" />
       </label>
