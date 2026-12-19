@@ -137,7 +137,7 @@ async function bootstrap() {
 
   createChapter1(SITE_CONTENT, { parent: stage, sound, reducedMotion });
   createChapter2(SITE_CONTENT, { parent: stage, sound, reducedMotion });
-  const ch4 = createChapter4(SITE_CONTENT, { parent: stage, reducedMotion });
+  const ch4 = createChapter4(SITE_CONTENT, { parent: stage, sound, reducedMotion });
   createChapter5(SITE_CONTENT, { parent: stage, sound, petals, reducedMotion });
   const ch6 = createChapter6(SITE_CONTENT, {
     parent: stage,

@@ -168,36 +168,42 @@ export const SITE_CONTENT = {
 
   // ---------------------------------------------------------------------------
   // CHAPTER 4: GALLERY ("Sakshi, as she is")
+  // Full-bleed sticky editorial frames with tap/auto crossfade & calm music.
   // ---------------------------------------------------------------------------
   chapter4: {
     heading: "Sakshi, as she is",
+    trackKey: "aaogeJabTum",
     photos: [
-      {
-        src: "/assets/photos/bh.jpg",
-        alt: "Sakshi smiling softly while holding a red rose and baby's breath",
-        layout: "full-bleed",
-        caption: "haath mein phool aur nazrein jhuka kar aayi woh sabse pyari muskaan",
-        useForReveal: true,
-      },
-      {
-        src: "/assets/photos/bl.jpg",
-        alt: "Sakshi smiling in a cafe with open hair and a takeaway cup",
-        layout: "inset",
-        caption: "coffee ke saath thodi si baatein, khule baal aur bina filter ki khushi",
-        useForReveal: false,
-      },
       {
         src: "/assets/photos/sakshi-saree-flash-landour.jpg",
         alt: "Sakshi smiling brightly on a misty Landour terrace in a blush pink organza saree",
-        layout: "pair-left",
+        layout: "full-bleed",
+        objectPosition: "50% 24%",
         caption: "Landour ki thandi shaam aur woh light pink saree waala noor",
         useForReveal: false,
       },
       {
         src: "/assets/photos/sakshi-saree-flash-curtains.jpg",
         alt: "Sakshi smiling warmly in vintage 35mm flash beside sheer curtains wearing a blush pink saree",
-        layout: "pair-right",
+        layout: "full-bleed",
+        objectPosition: "50% 22%",
         caption: "bas aise hi hamesha hasti aur chamakti raho, Sakshi",
+        useForReveal: false,
+      },
+      {
+        src: "/assets/photos/bh.jpg",
+        alt: "Sakshi smiling softly while holding a red rose and baby's breath",
+        layout: "full-bleed",
+        objectPosition: "48% 24%",
+        caption: "haath mein phool aur nazrein jhuka kar aayi woh sabse pyari muskaan",
+        useForReveal: true,
+      },
+      {
+        src: "/assets/photos/bl.jpg",
+        alt: "Sakshi smiling in a cafe with open hair and a takeaway cup",
+        layout: "full-bleed",
+        objectPosition: "50% 28%",
+        caption: "coffee ke saath thodi si baatein, khule baal aur bina filter ki khushi",
         useForReveal: false,
       },
     ],

@@ -918,106 +918,232 @@ body.locked {
 }
 
 /* -------------------------------------------------------------------------
-   CHAPTER 4: GALLERY ("Sakshi, as she is")
+   CHAPTER 4: GALLERY ("Sakshi, as she is" — Chapter-1 Full-Bleed Showcase)
    ------------------------------------------------------------------------- */
 .chapter-gallery {
   position: relative;
-  background-color: var(--deep-forest);
-  padding: 5.5rem clamp(0rem, 4vw, 4rem) 4.5rem;
+  min-height: 220dvh;
+  background-color: var(--void-ink);
 }
 
-.gallery-heading {
-  padding: 0 1.5rem 2.75rem;
-  max-width: 920px;
-  margin: 0 auto;
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 300;
-  font-size: clamp(1.65rem, 5vw, 2.35rem);
-  color: var(--pearl-white);
-  text-align: left;
-}
-
-.gallery-spread {
+.gallery-sticky {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 4.5rem;
-  max-width: 920px;
-  margin: 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--safe-top) 1.5rem calc(var(--safe-bottom) + 0.75rem);
+  cursor: pointer;
 }
 
-@media (min-width: 720px) {
-  .gallery-item--full-bleed .gallery-frame {
-    aspect-ratio: 16 / 10;
-  }
-  .gallery-item--inset {
-    max-width: 560px;
-    margin: 0 auto;
-  }
+.gallery-slides-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--void-ink);
 }
 
-.gallery-item {
-  position: relative;
-  cursor: zoom-in;
-}
-
-.gallery-item--full-bleed .gallery-frame {
-  width: 100%;
-  aspect-ratio: 9 / 14;
+.gallery-slide {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  transition: opacity 1.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
-  background: var(--pine-shadow);
 }
 
-.gallery-item--full-bleed .gallery-caption {
-  padding: 1rem 1.5rem 0;
+.gallery-slide.is-active {
+  opacity: 1;
+  z-index: 1;
 }
 
-.gallery-item--inset {
-  padding: 0 2.5rem;
-}
-
-.gallery-item--inset .gallery-frame {
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  background: var(--pine-shadow);
-}
-
-.gallery-item--inset .gallery-caption {
-  padding-top: 0.9rem;
-}
-
-.gallery-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-  padding: 0 1.25rem;
-}
-
-.gallery-pair .gallery-frame {
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  background: var(--pine-shadow);
-}
-
-.gallery-img {
+.gallery-slide-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
-  filter: saturate(0.84) contrast(1.02);
-  transform: scale(1.06);
-  transition: transform 0.6s ease;
+  object-position: 50% 24%;
+  filter: saturate(0.86) contrast(1.02) brightness(0.88);
+  transform: scale(1.01);
+  transition: transform 6.8s ease-out;
 }
 
-.gallery-caption {
+.gallery-slide.is-active .gallery-slide-img {
+  transform: scale(1.06);
+}
+
+@media (min-width: 720px) {
+  .gallery-slide-img {
+    max-width: min(74vw, 560px);
+    height: 100%;
+    box-shadow: 0 0 90px rgba(9, 12, 10, 0.9);
+  }
+}
+
+.gallery-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(9, 12, 10, 0.56) 0%, rgba(9, 12, 10, 0) 24%),
+    linear-gradient(to top, rgba(9, 12, 10, 0.92) 0%, rgba(9, 12, 10, 0.52) 28%, rgba(9, 12, 10, 0) 56%);
+}
+
+.gallery-halo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 80% 40% at 50% 78%,
+    rgba(9, 12, 10, 0.44) 0%,
+    rgba(9, 12, 10, 0) 76%
+  );
+}
+
+.gallery-heading {
+  position: absolute;
+  top: calc(var(--safe-top) + 0.65rem);
+  left: clamp(1.35rem, 5vw, 3.5rem);
+  z-index: 3;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(1.2rem, 4.2vw, 1.75rem);
+  color: var(--pearl-white);
+  opacity: 0.9;
+  text-shadow: 0 2px 18px rgba(9, 12, 10, 0.8);
+  pointer-events: none;
+}
+
+.gallery-caption-stage {
+  position: relative;
+  z-index: 3;
+  width: min(88vw, 520px);
+  margin-bottom: 4.5rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.gallery-caption-active {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(1.18rem, 4.4vw, 1.55rem);
+  line-height: 1.52;
+  color: var(--pearl-white);
+  text-shadow: 0 2px 24px rgba(9, 12, 10, 0.92);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+
+.gallery-caption-active.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.gallery-meta-bar {
+  position: absolute;
+  bottom: calc(var(--safe-bottom) + 0.55rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  width: min(76vw, 270px);
+}
+
+.gallery-meta-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: auto;
+}
+
+.gallery-counter-hint {
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  color: var(--pearl-white);
+  opacity: 0.8;
+  letter-spacing: 0.05em;
+}
+
+.gallery-zoom-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid rgba(232, 195, 200, 0.28);
+  border-radius: 999px;
+  padding: 0.18rem 0.65rem;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  color: var(--blush-saree);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: border-color 0.25s ease, opacity 0.25s ease;
+}
+
+.gallery-zoom-btn:hover {
+  border-color: var(--blush-saree);
+}
+
+.gallery-progress-track {
+  width: 100%;
+  height: 1px;
+  background: rgba(242, 239, 233, 0.16);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gallery-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--blush-saree);
+  transform-origin: left center;
+  transform: scaleX(0.25);
+  transition: transform 0.65s ease;
+}
+
+.gallery-tap-hint {
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  color: var(--fog-sage);
+  opacity: 0.66;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+}
+
+.gallery-reduced-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3.5rem;
+  padding: 4.5rem 0 3.5rem;
+}
+
+.gallery-reduced-card img {
+  width: 100%;
+  max-height: 85dvh;
+  object-fit: cover;
+  display: block;
+}
+
+.gallery-reduced-card .gallery-caption {
+  padding: 1rem 1.5rem 0;
   font-family: var(--font-serif);
   font-style: italic;
   font-weight: 300;
   font-size: var(--text-caption);
-  line-height: 1.5;
   color: var(--warm-chai);
-  text-align: left;
 }
 
 .gallery-missing-slot {

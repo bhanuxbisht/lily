@@ -5,25 +5,63 @@ gsap.registerPlugin(ScrollTrigger);
 
 /**
  * Chapter 4: Gallery ("Sakshi, as she is")
- * Varied editorial spread (full-bleed, wide-margin inset, side-by-side pairs),
- * slow scale on scroll, tap-to-enlarge lightbox.
- * Exposes updatePhoto() & addExtraPhotos() for live local photo testing.
+ * Chapter-1-inspired full-bleed sticky stage: generous space for every portrait,
+ * slow crossfade & scale, serene subtitle weave, tap-for-next, lightbox inspect,
+ * and dedicated soundtrack crossfade away from Dil Se Dil.
  */
-export function createChapter4(content, { parent, reducedMotion }) {
+export function createChapter4(content, { parent, sound, reducedMotion }) {
   const cfg = content.chapter4;
+  const photos = [...(cfg.photos || [])];
+
   const section = document.createElement('section');
   section.className = 'chapter-gallery';
   section.id = 'chapter-gallery';
   parent?.appendChild(section);
 
-  const heading = document.createElement('h2');
-  heading.className = 'gallery-heading';
-  heading.textContent = cfg.heading;
+  const sticky = document.createElement('div');
+  sticky.className = 'gallery-sticky';
 
-  const spread = document.createElement('div');
-  spread.className = 'gallery-spread';
+  const titleEl = document.createElement('h2');
+  titleEl.className = 'gallery-heading';
+  titleEl.textContent = cfg.heading;
 
-  // Lightbox overlay
+  const slidesWrap = document.createElement('div');
+  slidesWrap.className = 'gallery-slides-wrap';
+
+  const scrim = document.createElement('div');
+  scrim.className = 'gallery-scrim';
+
+  const halo = document.createElement('div');
+  halo.className = 'gallery-halo';
+
+  const captionBox = document.createElement('div');
+  captionBox.className = 'gallery-caption-stage';
+  const captionText = document.createElement('p');
+  captionText.className = 'gallery-caption-active';
+  captionBox.appendChild(captionText);
+
+  const metaBar = document.createElement('div');
+  metaBar.className = 'gallery-meta-bar';
+  metaBar.innerHTML = `
+    <div class="gallery-meta-top">
+      <span class="gallery-counter-hint"></span>
+      <button type="button" class="gallery-zoom-btn">View full</button>
+    </div>
+    <div class="gallery-progress-track"><div class="gallery-progress-fill"></div></div>
+    <span class="gallery-tap-hint">Tap photo for next</span>
+  `;
+
+  const counterHint = metaBar.querySelector('.gallery-counter-hint');
+  const progressFill = metaBar.querySelector('.gallery-progress-fill');
+  const zoomBtn = metaBar.querySelector('.gallery-zoom-btn');
+
+  sticky.append(slidesWrap, scrim, halo, titleEl, captionBox, metaBar);
+
+  // Reduced-motion vertical full-bleed stack fallback
+  const reducedStack = document.createElement('div');
+  reducedStack.className = 'gallery-reduced-stack';
+
+  // Lightbox overlay for inspecting uncropped photo
   const lightbox = document.createElement('div');
   lightbox.className = 'lightbox';
   lightbox.setAttribute('role', 'dialog');
@@ -51,7 +89,10 @@ export function createChapter4(content, { parent, reducedMotion }) {
     document.body.classList.remove('locked');
   }
 
-  lbClose.addEventListener('click', closeLightbox);
+  lbClose.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeLightbox();
+  });
   lightbox.addEventListener('click', (e) => {
     if (e.target === lightbox) closeLightbox();
   });
@@ -59,125 +100,182 @@ export function createChapter4(content, { parent, reducedMotion }) {
     if (e.key === 'Escape' && lightbox.classList.contains('is-open')) closeLightbox();
   });
 
-  const cardControllers = [];
+  const slideEls = [];
+  const slideControllers = [];
 
-  function buildPhotoCard(photo, variantClass) {
-    const figure = document.createElement('figure');
-    figure.className = `gallery-item ${variantClass || ''}`.trim();
-
-    const frame = document.createElement('div');
-    frame.className = 'gallery-frame';
+  function createSlide(photo, idx) {
+    const slide = document.createElement('figure');
+    slide.className = 'gallery-slide';
+    if (idx === 0) slide.classList.add('is-active');
 
     let currentSrc = photo.src;
-    let img = document.createElement('img');
-    img.className = 'gallery-img';
+    const img = document.createElement('img');
+    img.className = 'gallery-slide-img';
     img.alt = photo.alt || 'Sakshi';
-    img.loading = 'lazy';
+    img.style.objectPosition = photo.objectPosition || '50% 24%';
+    img.loading = idx === 0 ? 'eager' : 'lazy';
     img.decoding = 'async';
 
-    const caption = document.createElement('figcaption');
-    caption.className = 'gallery-caption';
-    caption.textContent = photo.caption || '';
-
-    function bindImageEvents(targetImg) {
-      targetImg.addEventListener('error', () => {
-        if (frame.querySelector('.gallery-missing-slot')) return;
-        targetImg.style.display = 'none';
-        const slot = document.createElement('div');
-        slot.className = 'gallery-missing-slot';
-        slot.textContent = `Drop ${currentSrc.split('/').pop()} into /assets/photos/ or use Test Photos above`;
-        frame.appendChild(slot);
-      });
-      targetImg.addEventListener('load', () => {
-        targetImg.style.display = 'block';
-        frame.querySelector('.gallery-missing-slot')?.remove();
-      });
-    }
-
-    bindImageEvents(img);
-    img.src = currentSrc;
-
-    frame.appendChild(img);
-    figure.append(frame, caption);
-
-    figure.addEventListener('click', () => {
-      if (img.complete && img.naturalWidth > 0) {
-        openLightbox(currentSrc, photo.alt || 'Sakshi', caption.textContent);
-      }
+    img.addEventListener('error', () => {
+      if (slide.querySelector('.gallery-missing-slot')) return;
+      img.style.display = 'none';
+      const slot = document.createElement('div');
+      slot.className = 'gallery-missing-slot';
+      slot.textContent = `Drop ${currentSrc.split('/').pop()} into /assets/photos/`;
+      slide.appendChild(slot);
+    });
+    img.addEventListener('load', () => {
+      img.style.display = 'block';
+      slide.querySelector('.gallery-missing-slot')?.remove();
     });
 
-    if (!reducedMotion) {
-      gsap.fromTo(
-        img,
-        { scale: 1.07 },
-        {
-          scale: 1.0,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: figure,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: true,
-          },
-        }
-      );
-    }
+    img.src = currentSrc;
+    slide.appendChild(img);
+    slidesWrap.appendChild(slide);
+    slideEls.push(slide);
 
-    cardControllers.push({
+    slideControllers.push({
+      getSrc: () => currentSrc,
+      getAlt: () => photo.alt || 'Sakshi',
+      getCaption: () => photo.caption || '',
       setSrc(nextSrc) {
         currentSrc = nextSrc;
-        frame.querySelector('.gallery-missing-slot')?.remove();
+        slide.querySelector('.gallery-missing-slot')?.remove();
         img.style.display = 'block';
         img.src = nextSrc;
       },
     });
-
-    return figure;
   }
 
-  const photos = cfg.photos || [];
-  for (let i = 0; i < photos.length; i++) {
-    const p = photos[i];
-    if (p.layout === 'pair-left' && photos[i + 1]?.layout === 'pair-right') {
-      const pairWrap = document.createElement('div');
-      pairWrap.className = 'gallery-pair';
-      pairWrap.append(buildPhotoCard(p, ''), buildPhotoCard(photos[i + 1], ''));
-      spread.appendChild(pairWrap);
-      i++;
-    } else if (p.layout === 'inset') {
-      spread.appendChild(buildPhotoCard(p, 'gallery-item--inset'));
-    } else {
-      spread.appendChild(buildPhotoCard(p, 'gallery-item--full-bleed'));
+  photos.forEach((p, idx) => createSlide(p, idx));
+
+  if (reducedMotion) {
+    photos.forEach((p) => {
+      const fig = document.createElement('figure');
+      fig.className = 'gallery-reduced-card';
+      const im = document.createElement('img');
+      im.src = p.src;
+      im.alt = p.alt || 'Sakshi';
+      im.loading = 'lazy';
+      const cap = document.createElement('figcaption');
+      cap.className = 'gallery-caption';
+      cap.textContent = p.caption || '';
+      fig.append(im, cap);
+      reducedStack.appendChild(fig);
+    });
+    section.append(titleEl.cloneNode(true), reducedStack, lightbox);
+  } else {
+    section.append(sticky, lightbox);
+  }
+
+  let currentIdx = 0;
+  let inView = false;
+  let autoTimer = null;
+
+  function showSlide(nextIdx) {
+    if (photos.length === 0) return;
+    currentIdx = ((nextIdx % photos.length) + photos.length) % photos.length;
+
+    slideEls.forEach((el, i) => {
+      el.classList.toggle('is-active', i === currentIdx);
+    });
+
+    captionText.classList.remove('is-visible');
+    const nextCaption = slideControllers[currentIdx]?.getCaption() || '';
+    requestAnimationFrame(() => {
+      captionText.textContent = nextCaption;
+      captionText.classList.add('is-visible');
+    });
+
+    counterHint.textContent = `${currentIdx + 1} / ${photos.length}`;
+    progressFill.style.transform = `scaleX(${(currentIdx + 1) / photos.length})`;
+  }
+
+  function resetAutoCycle() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    if (!reducedMotion && inView && photos.length > 1) {
+      autoTimer = setInterval(() => {
+        showSlide(currentIdx + 1);
+      }, 4800);
     }
   }
 
-  section.append(heading, spread, lightbox);
+  sticky.addEventListener('click', (e) => {
+    if (e.target.closest('.gallery-zoom-btn')) return;
+    showSlide(currentIdx + 1);
+    resetAutoCycle();
+  });
+
+  zoomBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const ctrl = slideControllers[currentIdx];
+    if (ctrl) openLightbox(ctrl.getSrc(), ctrl.getAlt(), ctrl.getCaption());
+  });
+
+  showSlide(0);
+
+  function enterMusic() {
+    const trackKey = cfg.trackKey || 'aaogeJabTum';
+    sound?.crossfadeMusic(trackKey, 0.46, 2.2);
+  }
+
+  if (!reducedMotion) {
+    ScrollTrigger.create({
+      trigger: section,
+      start: 'top 62%',
+      end: 'bottom 25%',
+      onEnter: () => {
+        inView = true;
+        enterMusic();
+        resetAutoCycle();
+      },
+      onEnterBack: () => {
+        inView = true;
+        enterMusic();
+        resetAutoCycle();
+      },
+      onLeave: () => {
+        inView = false;
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+        }
+      },
+      onLeaveBack: () => {
+        inView = false;
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+        }
+      },
+    });
+  }
 
   function updatePhoto(index, src) {
-    if (cardControllers[index]) {
-      cardControllers[index].setSrc(src);
+    if (slideControllers[index]) {
+      slideControllers[index].setSrc(src);
       ScrollTrigger.refresh();
     }
   }
 
-  function addExtraPhotos(urls) {
-    for (let i = 0; i < urls.length; i += 2) {
-      if (urls[i + 1]) {
-        const pairWrap = document.createElement('div');
-        pairWrap.className = 'gallery-pair';
-        pairWrap.append(
-          buildPhotoCard({ src: urls[i], alt: 'Sakshi', caption: '' }, ''),
-          buildPhotoCard({ src: urls[i + 1], alt: 'Sakshi', caption: '' }, '')
-        );
-        spread.appendChild(pairWrap);
-      } else {
-        spread.appendChild(
-          buildPhotoCard({ src: urls[i], alt: 'Sakshi', caption: '' }, 'gallery-item--inset')
-        );
-      }
+  function addExtraPhotos(files) {
+    for (const file of files) {
+      const url = URL.createObjectURL(file);
+      const photo = {
+        src: url,
+        alt: 'Sakshi',
+        objectPosition: '50% 24%',
+        caption: '',
+      };
+      photos.push(photo);
+      createSlide(photo, photos.length - 1);
     }
+    showSlide(currentIdx);
     ScrollTrigger.refresh();
   }
 
-  return { section, updatePhoto, addExtraPhotos };
+  return { section, updatePhoto, addExtraPhotos, showSlide };
 }
