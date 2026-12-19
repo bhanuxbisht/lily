@@ -1,0 +1,285 @@
+/**
+ * Audio Engine for Sakshi's Birthday Site
+ * - Unlocks Web Audio API cleanly on iOS Safari when "Begin" is pressed
+ * - Preloads ONLY the first track (Aaoge Jab Tum); streams all others on demand
+ * - Manages soft ambient beds (birdsong, waterfall, rain, wind), crossfades,
+ *   iOS/tab interruptions, and Web Audio beat/phrase sync for the Chapter 6 dissolve
+ */
+
+export class SoundDirector {
+  constructor(audioConfig) {
+    this.config = audioConfig;
+    this.ctx = null;
+    this.masterGain = null;
+    this.muted = false;
+    this.unlocked = false;
+    this.channels = new Map();
+    this.activeMusicKey = null;
+    this.nowPlayingEl = null;
+    this.muteBtnEl = null;
+    this.barEl = null;
+
+    this.handleVisibility = this.onVisibilityChange.bind(this);
+    document.addEventListener('visibilitychange', this.handleVisibility);
+  }
+
+  bindUI({ barEl, nowPlayingEl, muteBtnEl }) {
+    this.barEl = barEl;
+    this.nowPlayingEl = nowPlayingEl;
+    this.muteBtnEl = muteBtnEl;
+    this.muteBtnEl?.addEventListener('click', () => this.toggleMute());
+  }
+
+  preloadFirstTrack() {
+    const first = this.config?.tracks?.aaogeJabTum;
+    if (!first?.src) return;
+    const el = new Audio();
+    el.preload = 'auto';
+    el.src = first.src;
+    el.loop = true;
+    el.crossOrigin = 'anonymous';
+    this.channels.set('aaogeJabTum', { el, gain: null, source: null, analyser: null, loaded: false, label: first.label });
+    el.addEventListener('canplaythrough', () => {
+      const ch = this.channels.get('aaogeJabTum');
+      if (ch) ch.loaded = true;
+    }, { once: true });
+    el.load();
+  }
+
+  unlock() {
+    if (this.unlocked) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.muted ? 0 : 1;
+        this.masterGain.connect(this.ctx.destination);
+      }
+      this.unlocked = true;
+      this.barEl?.classList.add('is-visible');
+    } catch {
+      this.unlocked = true;
+    }
+  }
+
+  ensureChannel(key, src, { loop = true, label = '' } = {}) {
+    if (this.channels.has(key)) return this.channels.get(key);
+    const el = new Audio();
+    el.preload = 'none';
+    el.src = src;
+    el.loop = loop;
+    el.crossOrigin = 'anonymous';
+    const entry = { el, gain: null, source: null, analyser: null, loaded: false, failed: false, label };
+    el.addEventListener('error', () => {
+      entry.failed = true;
+    });
+    el.addEventListener('canplay', () => {
+      entry.loaded = true;
+    }, { once: true });
+    this.channels.set(key, entry);
+    return entry;
+  }
+
+  connectChannel(entry) {
+    if (!this.ctx || !this.masterGain || entry.source) return;
+    try {
+      const source = this.ctx.createMediaElementSource(entry.el);
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0;
+      const analyser = this.ctx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      analyser.connect(gain);
+      gain.connect(this.masterGain);
+      entry.source = source;
+      entry.gain = gain;
+      entry.analyser = analyser;
+    } catch {
+      // Fallback to element.volume if MediaElementSource fails
+    }
+  }
+
+  async playChannel(key, src, { volume = 0.5, fadeSec = 2.0, loop = true, label = '', isMusic = false } = {}) {
+    if (!this.unlocked) return null;
+    const entry = this.ensureChannel(key, src, { loop, label });
+    if (entry.failed) {
+      if (isMusic && label) this.setNowPlaying(label);
+      return entry;
+    }
+
+    this.connectChannel(entry);
+
+    if (this.ctx && this.ctx.state === 'suspended') {
+      await this.ctx.resume().catch(() => {});
+    }
+
+    try {
+      if (entry.el.paused) {
+        entry.el.volume = this.muted ? 0 : (entry.gain ? 1 : volume);
+        await entry.el.play();
+      }
+      this.fadeGain(entry, volume, fadeSec);
+    } catch {
+      // Missing local audio file or autoplay restriction
+    }
+
+    if (isMusic) {
+      this.activeMusicKey = key;
+      if (label) this.setNowPlaying(label);
+    }
+    return entry;
+  }
+
+  fadeGain(entry, targetVol, durationSec = 1.6) {
+    if (!entry) return;
+    const vol = this.muted ? 0 : targetVol;
+    if (entry.gain && this.ctx) {
+      const now = this.ctx.currentTime;
+      entry.gain.gain.cancelScheduledValues(now);
+      entry.gain.gain.setValueAtTime(entry.gain.gain.value, now);
+      entry.gain.gain.linearRampToValueAtTime(targetVol, now + durationSec);
+    } else {
+      entry.el.volume = Math.max(0, Math.min(1, vol));
+    }
+  }
+
+  crossfadeMusic(nextKey, volume = 0.48, fadeSec = 2.4) {
+    const track = this.config?.tracks?.[nextKey];
+    if (!track) return;
+
+    for (const [k, ch] of this.channels.entries()) {
+      if (k !== nextKey && this.config?.tracks?.[k]) {
+        this.fadeGain(ch, 0, fadeSec);
+        setTimeout(() => {
+          if (this.activeMusicKey !== k && ch.el && !ch.el.paused) {
+            ch.el.pause();
+          }
+        }, fadeSec * 1000 + 200);
+      }
+    }
+
+    return this.playChannel(nextKey, track.src, {
+      volume,
+      fadeSec,
+      loop: true,
+      label: track.label,
+      isMusic: true,
+    });
+  }
+
+  playCue(key, volume = 0.36, durationMs = 11000) {
+    const track = this.config?.tracks?.[key];
+    if (!track || !this.unlocked) return;
+    this.setNowPlaying(track.label);
+    this.playChannel(key, track.src, {
+      volume,
+      fadeSec: 1.8,
+      loop: false,
+      label: track.label,
+      isMusic: false,
+    });
+    setTimeout(() => {
+      const ch = this.channels.get(key);
+      if (ch) {
+        this.fadeGain(ch, 0, 2.2);
+        setTimeout(() => ch.el?.pause(), 2400);
+      }
+      const bed = this.config?.tracks?.[this.activeMusicKey];
+      if (bed) this.setNowPlaying(bed.label);
+    }, durationMs);
+  }
+
+  setAmbient(ambKey, volumeMultiplier = 1.0, fadeSec = 1.8) {
+    const amb = this.config?.ambient?.[ambKey];
+    if (!amb || !this.unlocked) return;
+    const target = amb.baseVolume * volumeMultiplier;
+    if (target <= 0.002) {
+      const ch = this.channels.get(`amb_${ambKey}`);
+      if (ch) this.fadeGain(ch, 0, fadeSec);
+      return;
+    }
+    this.playChannel(`amb_${ambKey}`, amb.src, {
+      volume: target,
+      fadeSec,
+      loop: true,
+      isMusic: false,
+    });
+  }
+
+  /**
+   * Monitors Dream Girl's Web Audio frequency energy around dissolveCueSec
+   * so the dissolve snaps to a phrase/beat transient if audio is playing,
+   * otherwise fires cleanly at targetSec.
+   */
+  waitForRevealDissolveCue(targetSec = 11.0, onCue) {
+    const startMs = performance.now();
+    const ch = this.channels.get('dreamGirl');
+    let fired = false;
+
+    const tick = () => {
+      if (fired) return;
+      const elapsed = (performance.now() - startMs) / 1000;
+      const hasAudio = ch && ch.analyser && ch.el && !ch.el.paused && ch.loaded;
+
+      if (hasAudio && elapsed >= targetSec - 0.85) {
+        const bins = new Uint8Array(ch.analyser.frequencyBinCount);
+        ch.analyser.getByteFrequencyData(bins);
+        // Low-mid bass & vocal energy peak check
+        let sum = 0;
+        for (let i = 1; i < 14; i++) sum += bins[i];
+        const avg = sum / 13;
+        if (avg > 145 || elapsed >= targetSec + 0.6) {
+          fired = true;
+          onCue();
+          return;
+        }
+      } else if (elapsed >= targetSec) {
+        fired = true;
+        onCue();
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  setNowPlaying(label) {
+    if (this.nowPlayingEl) {
+      this.nowPlayingEl.textContent = label || '';
+    }
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.masterGain && this.ctx) {
+      const now = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
+      this.masterGain.gain.linearRampToValueAtTime(this.muted ? 0 : 1, now + 0.25);
+    } else {
+      for (const ch of this.channels.values()) {
+        ch.el.volume = this.muted ? 0 : 0.4;
+      }
+    }
+    if (this.muteBtnEl) {
+      this.muteBtnEl.textContent = this.muted ? 'Unmute' : 'Mute';
+      this.muteBtnEl.setAttribute('aria-pressed', String(this.muted));
+    }
+  }
+
+  onVisibilityChange() {
+    if (document.hidden) {
+      if (this.ctx && this.ctx.state === 'running') {
+        this.ctx.suspend().catch(() => {});
+      }
+    } else if (this.unlocked) {
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+  }
+}

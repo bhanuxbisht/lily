@@ -1,0 +1,55 @@
+:root {
+  /* Core Landour & Sita Ramam Palette */
+  --void-ink: #090c0a;
+  --deep-forest: #121a15;
+  --pine-shadow: #1d2721;
+  --mist-grey-green: #6e7f74;
+  --fog-sage: #98a89e;
+  --pearl-white: #f2efe9;
+  --warm-chai: #d4bfa8;
+  --blush-saree: #e8c3c8;
+
+  /* Scrims & Rules */
+  --scrim-bottom: linear-gradient(
+    to top,
+    rgba(9, 12, 10, 0.84) 0%,
+    rgba(9, 12, 10, 0.48) 42%,
+    rgba(9, 12, 10, 0.14) 100%
+  );
+  --scrim-soft: radial-gradient(
+    ellipse at center,
+    rgba(9, 12, 10, 0.56) 0%,
+    rgba(9, 12, 10, 0.28) 65%,
+    rgba(9, 12, 10, 0.65) 100%
+  );
+  --hairline: rgba(242, 239, 233, 0.16);
+  --hairline-blush: rgba(232, 195, 200, 0.35);
+
+  /* Type Families */
+  --font-serif: "Newsreader Variable", "Newsreader", Georgia, serif;
+  --font-devanagari: "Noto Serif Devanagari Variable", "Noto Serif Devanagari", "Newsreader Variable", serif;
+  --font-telugu: "Noto Serif Telugu", serif;
+  --font-tamil: "Noto Serif Tamil", serif;
+  --font-kannada: "Noto Serif Kannada", serif;
+  --font-malayalam: "Noto Serif Malayalam", serif;
+  --font-bengali: "Noto Serif Bengali", serif;
+  --font-urdu: "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif;
+  --font-arabic: "Noto Naskh Arabic", serif;
+  --font-jp: "Noto Serif JP", serif;
+  --font-kr: "Noto Serif KR", serif;
+  --font-sc: "Noto Serif SC", serif;
+  --font-cyrillic: "Noto Serif", "Newsreader", serif;
+  --font-ui: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Type Scale */
+  --text-body: clamp(1.0625rem, 4.2vw, 1.2rem);
+  --text-caption: clamp(0.95rem, 3.6vw, 1.05rem);
+  --text-verse: clamp(1.45rem, 6.2vw, 2.05rem);
+  --text-display: clamp(1.85rem, 7.8vw, 2.65rem);
+  --text-ui: 0.8125rem;
+
+  /* Spacing & Safe Areas */
+  --safe-top: max(1.25rem, env(safe-area-inset-top));
+  --safe-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  --stage-max: 460px;
+}
