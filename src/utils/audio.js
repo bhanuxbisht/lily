@@ -33,7 +33,47 @@ export class SoundDirector {
     this.barEl = barEl;
     this.nowPlayingEl = nowPlayingEl;
     this.muteBtnEl = muteBtnEl;
-    this.muteBtnEl?.addEventListener('click', () => this.toggleMute());
+    if (this.muteBtnEl) {
+      this.muteBtnEl.textContent = 'Play';
+      this.muteBtnEl.setAttribute('aria-pressed', 'true');
+      this.muteBtnEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!this.unlocked) {
+          this.unlock();
+          const key = this.activeMusicKey || 'chapter1Prelude';
+          this.crossfadeMusic(key, this.activeMusicVolume || 0.5, 1.0);
+          return;
+        }
+        this.toggleMute();
+      });
+    }
+    this.setNowPlaying('Music');
+
+    // Auto-unlock audio on the user's VERY FIRST tap/click anywhere on the page
+    // (works even if she scrolls straight down or reloads mid-page without clicking "Begin").
+    const cleanupUnlockHooks = () => {
+      window.removeEventListener('pointerdown', autoUnlock);
+      window.removeEventListener('touchend', autoUnlock);
+      window.removeEventListener('keydown', autoUnlock);
+    };
+    const autoUnlock = (e) => {
+      if (e?.target?.closest?.('.audio-mute-btn')) return;
+      if (e?.target?.closest?.('#chapter-opening .opening-btn')) {
+        cleanupUnlockHooks();
+        return;
+      }
+      if (this.unlocked) {
+        cleanupUnlockHooks();
+        return;
+      }
+      cleanupUnlockHooks();
+      this.unlock();
+      const key = this.activeMusicKey || 'chapter1Prelude';
+      this.crossfadeMusic(key, this.activeMusicVolume || 0.5, 1.0);
+    };
+    window.addEventListener('pointerdown', autoUnlock, { passive: true });
+    window.addEventListener('touchend', autoUnlock, { passive: true });
+    window.addEventListener('keydown', autoUnlock, { passive: true });
   }
 
   preloadFirstTrack() {
@@ -54,6 +94,10 @@ export class SoundDirector {
     if (this.unlocked) return;
     this.unlocked = true;
     this.barEl?.classList.add('is-visible');
+    if (this.muteBtnEl) {
+      this.muteBtnEl.textContent = this.muted ? 'Unmute' : 'Mute';
+      this.muteBtnEl.setAttribute('aria-pressed', String(this.muted));
+    }
 
     // Tell iOS 17+ Safari to route audio through the Media Playback session (plays in Silent Mode)
     try {
@@ -200,6 +244,11 @@ export class SoundDirector {
   }
 
   playChannel(key, src, { volume = 0.5, fadeSec = 2.0, loop = true, label = '', isMusic = false, startSec = 0, endSec = null } = {}) {
+    if (isMusic) {
+      this.activeMusicKey = key;
+      this.activeMusicVolume = volume;
+      if (label) this.setNowPlaying(this.unlocked ? label : `${label}`);
+    }
     if (!this.unlocked) return null;
     const entry = this.ensureChannel(key, src, { loop, label, startSec, endSec });
     if (entry.pauseTimer) {
@@ -215,12 +264,6 @@ export class SoundDirector {
     entry.activated = true;
     entry.priming = false;
     entry.el.muted = this.muted;
-
-    if (isMusic) {
-      this.activeMusicKey = key;
-      this.activeMusicVolume = volume;
-      if (label) this.setNowPlaying(label);
-    }
 
     // IMPORTANT: zero `await` before `entry.el.play()` so user gesture token stays intact!
     const needSeek =
