@@ -1,16 +1,18 @@
 /**
  * Audio Engine for Sakshi's Birthday Site
- * - Unlocks Web Audio API cleanly on iOS Safari when "Begin" is pressed
- * - Preloads ONLY the first track (Aaoge Jab Tum); streams all others on demand
- * - Manages soft ambient beds (birdsong, waterfall, rain, wind), crossfades,
- *   iOS/tab interruptions, and Web Audio beat/phrase sync for the Chapter 6 dissolve
+ * - Direct HTML5 <audio> playback (never hijacked by Web Audio createMediaElementSource)
+ *   so music works reliably on iOS Safari (even with Silent Mode switch on via audioSession
+ *   = 'playback'), Android Chrome, and desktop browsers over HTTP 206 range streaming.
+ * - Preloads ONLY the first track upfront; silently gesture-primes the other enabled
+ *   chapter tracks inside the "Begin" click so scroll-triggered crossfades never throw
+ *   NotAllowedError on iOS Safari.
+ * - Uses isolated Web Audio ONLY for the cake candle-blow breath sound effect.
  */
 
 export class SoundDirector {
   constructor(audioConfig) {
     this.config = audioConfig;
     this.ctx = null;
-    this.masterGain = null;
     this.muted = false;
     this.unlocked = false;
     this.channels = new Map();
@@ -21,6 +23,7 @@ export class SoundDirector {
     this.nowPlayingEl = null;
     this.muteBtnEl = null;
     this.barEl = null;
+    this.fadeRafId = null;
 
     this.handleVisibility = this.onVisibilityChange.bind(this);
     document.addEventListener('visibilitychange', this.handleVisibility);
@@ -36,76 +39,134 @@ export class SoundDirector {
   preloadFirstTrack() {
     const firstKey = this.config?.tracks?.chapter1Prelude ? 'chapter1Prelude' : 'aaogeJabTum';
     const first = this.config?.tracks?.[firstKey];
-    if (!first?.src) return;
-    const el = new Audio();
-    el.preload = 'auto';
-    el.src = first.src;
-    el.loop = true;
-    el.playsInline = true;
-    if (/^https?:\/\//i.test(first.src) && !first.src.startsWith(window.location.origin)) {
-      el.crossOrigin = 'anonymous';
-    }
-    this.channels.set(firstKey, { el, gain: null, source: null, analyser: null, loaded: false, label: first.label, startSec: 0, endSec: null });
-    el.addEventListener('canplaythrough', () => {
-      const ch = this.channels.get(firstKey);
-      if (ch) ch.loaded = true;
-    }, { once: true });
-    el.load();
+    if (!first?.src || first.enabled === false) return;
+    const entry = this.ensureChannel(firstKey, first.src, {
+      loop: true,
+      label: first.label,
+      startSec: first.startSec || 0,
+      endSec: first.endSec ?? null,
+      preload: 'auto',
+    });
+    entry.el.load();
   }
 
   unlock() {
     if (this.unlocked) return;
+    this.unlocked = true;
+    this.barEl?.classList.add('is-visible');
+
+    // Tell iOS 17+ Safari to route audio through the Media Playback session (plays in Silent Mode)
+    try {
+      if (navigator.audioSession) {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch {}
+
+    // Initialize isolated Web Audio context purely for cake candle breath SFX
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
         if (this.ctx.state === 'suspended') {
-          this.ctx.resume();
+          this.ctx.resume().catch(() => {});
         }
-        this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = this.muted ? 0 : 1;
-        this.masterGain.connect(this.ctx.destination);
-        // Hardware-unlock Web Audio on iOS Safari inside the user tap
         const buf = this.ctx.createBuffer(1, 1, 22050);
         const src = this.ctx.createBufferSource();
         src.buffer = buf;
-        src.connect(this.masterGain);
+        src.connect(this.ctx.destination);
         src.start(0);
       }
-      this.unlocked = true;
-      this.barEl?.classList.add('is-visible');
-    } catch {
-      this.unlocked = true;
+    } catch {}
+
+    // Gesture-prime all enabled chapter tracks synchronously inside the "Begin" tap
+    // so iOS Safari allows later scroll-triggered crossfades with zero NotAllowedError.
+    const tracks = this.config?.tracks || {};
+    const firstKey = tracks.chapter1Prelude ? 'chapter1Prelude' : 'aaogeJabTum';
+    for (const [key, track] of Object.entries(tracks)) {
+      if (!track?.src || track.enabled === false || key === firstKey) continue;
+      const entry = this.ensureChannel(key, track.src, {
+        loop: true,
+        label: track.label,
+        startSec: track.startSec || 0,
+        endSec: track.endSec ?? null,
+        preload: 'metadata',
+      });
+      if (entry.primed || entry.activated) continue;
+      entry.priming = true;
+      entry.el.muted = true;
+      entry.el.volume = 0;
+      const p = entry.el.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          entry.primed = true;
+          entry.priming = false;
+          // Only pause if the user hasn't already scrolled straight into this track
+          if (!entry.activated && this.activeMusicKey !== key) {
+            entry.el.pause();
+            entry.el.muted = this.muted;
+          }
+        }).catch(() => {
+          entry.priming = false;
+          entry.el.muted = this.muted;
+        });
+      } else {
+        entry.priming = false;
+      }
     }
   }
 
-  ensureChannel(key, src, { loop = true, label = '', startSec = 0, endSec = null } = {}) {
+  ensureChannel(key, src, { loop = true, label = '', startSec = 0, endSec = null, preload = 'none' } = {}) {
     if (this.channels.has(key)) return this.channels.get(key);
     const el = new Audio();
-    el.preload = 'none';
+    el.preload = preload;
     el.src = src;
     el.loop = loop && endSec == null;
     el.playsInline = true;
-    if (/^https?:\/\//i.test(src) && !src.startsWith(window.location.origin)) {
-      el.crossOrigin = 'anonymous';
-    }
-    const entry = { el, gain: null, source: null, analyser: null, loaded: false, failed: false, label, startSec, endSec };
+    el.setAttribute('playsinline', '');
+    el.setAttribute('webkit-playsinline', '');
+    el.muted = this.muted;
+
+    const entry = {
+      el,
+      loaded: false,
+      failed: false,
+      primed: false,
+      priming: false,
+      activated: false,
+      label,
+      startSec,
+      endSec,
+      pauseTimer: null,
+      fadeStartVol: 0,
+      fadeTargetVol: 0,
+      fadeStartMs: 0,
+      fadeDurMs: 0,
+      fading: false,
+    };
 
     const seekToStartIfNeeded = () => {
+      if (!entry.activated) return;
       if (entry.startSec > 0 && (el.currentTime < entry.startSec - 0.35 || (entry.endSec != null && el.currentTime >= entry.endSec))) {
-        try { el.currentTime = entry.startSec; } catch {}
+        try {
+          el.currentTime = entry.startSec;
+        } catch {}
       }
     };
 
     if (startSec > 0) {
       el.addEventListener('loadedmetadata', seekToStartIfNeeded);
-      el.addEventListener('playing', seekToStartIfNeeded, { once: true });
+      el.addEventListener('canplay', seekToStartIfNeeded, { once: true });
     }
     if (endSec != null && endSec > startSec) {
       el.addEventListener('timeupdate', () => {
+        if (!entry.activated) return;
         if (el.currentTime >= endSec) {
-          el.currentTime = startSec;
-          if (loop && el.paused) el.play().catch(() => {});
+          try {
+            el.currentTime = startSec;
+          } catch {}
+          if (loop && el.paused && this.activeMusicKey === key) {
+            el.play().catch(() => {});
+          }
         }
       });
     }
@@ -115,42 +176,76 @@ export class SoundDirector {
     el.addEventListener('canplay', () => {
       entry.loaded = true;
     }, { once: true });
+
     this.channels.set(key, entry);
     return entry;
   }
 
-  connectChannel(entry) {
-    if (!this.ctx || !this.masterGain || entry.source) return;
-    try {
-      const source = this.ctx.createMediaElementSource(entry.el);
-      const gain = this.ctx.createGain();
-      gain.gain.value = 0;
-      const analyser = this.ctx.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      analyser.connect(gain);
-      gain.connect(this.masterGain);
-      entry.source = source;
-      entry.gain = gain;
-      entry.analyser = analyser;
-    } catch {
-      // Fallback to element.volume if MediaElementSource fails
-    }
+  startFadeLoop() {
+    if (this.fadeRafId) return;
+    const step = (now) => {
+      let anyFading = false;
+      for (const entry of this.channels.values()) {
+        if (!entry.fading) continue;
+        const t = entry.fadeDurMs <= 0 ? 1 : Math.min(1, (now - entry.fadeStartMs) / entry.fadeDurMs);
+        const vol = entry.fadeStartVol + (entry.fadeTargetVol - entry.fadeStartVol) * t;
+        try {
+          entry.el.volume = Math.max(0, Math.min(1, vol));
+        } catch {}
+        if (t >= 1) {
+          entry.fading = false;
+        } else {
+          anyFading = true;
+        }
+      }
+      if (anyFading) {
+        this.fadeRafId = requestAnimationFrame(step);
+      } else {
+        this.fadeRafId = null;
+      }
+    };
+    this.fadeRafId = requestAnimationFrame(step);
   }
 
-  async playChannel(key, src, { volume = 0.5, fadeSec = 2.0, loop = true, label = '', isMusic = false, startSec = 0, endSec = null } = {}) {
+  fadeGain(entry, targetVol, durationSec = 1.6) {
+    if (!entry) return;
+    const clampedTarget = Math.max(0, Math.min(1, targetVol));
+    if (durationSec <= 0.05) {
+      entry.fading = false;
+      entry.fadeTargetVol = clampedTarget;
+      try {
+        entry.el.volume = clampedTarget;
+      } catch {}
+      return;
+    }
+    let current = entry.fadeTargetVol;
+    try {
+      if (Number.isFinite(entry.el.volume)) current = entry.el.volume;
+    } catch {}
+    entry.fadeStartVol = current;
+    entry.fadeTargetVol = clampedTarget;
+    entry.fadeStartMs = performance.now();
+    entry.fadeDurMs = durationSec * 1000;
+    entry.fading = true;
+    this.startFadeLoop();
+  }
+
+  playChannel(key, src, { volume = 0.5, fadeSec = 2.0, loop = true, label = '', isMusic = false, startSec = 0, endSec = null } = {}) {
     if (!this.unlocked) return null;
     const entry = this.ensureChannel(key, src, { loop, label, startSec, endSec });
+    if (entry.pauseTimer) {
+      clearTimeout(entry.pauseTimer);
+      entry.pauseTimer = null;
+    }
+
     if (entry.failed) {
       if (isMusic && label) this.setNowPlaying(label);
       return entry;
     }
 
-    this.connectChannel(entry);
-
-    if (this.ctx && this.ctx.state === 'suspended') {
-      await this.ctx.resume().catch(() => {});
-    }
+    entry.activated = true;
+    entry.priming = false;
+    entry.el.muted = this.muted;
 
     if (isMusic) {
       this.activeMusicKey = key;
@@ -158,22 +253,49 @@ export class SoundDirector {
       if (label) this.setNowPlaying(label);
     }
 
-    try {
-      if (entry.el.paused) {
-        if (startSec > 0 && entry.el.currentTime < startSec) {
-          try { entry.el.currentTime = startSec; } catch {}
-        }
-        entry.el.volume = this.muted ? 0 : (entry.gain ? 1 : volume);
-        await entry.el.play();
-      }
-      if (this.pendingRetryKey === key) this.pendingRetryKey = null;
-      this.fadeGain(entry, volume, fadeSec);
-    } catch {
-      // Queue seamless retry on next touch/tap if strict mobile browser blocked scroll-triggered play
-      if (isMusic) {
-        this.pendingRetryKey = key;
-        this.bindGestureRecovery();
-      }
+    // IMPORTANT: zero `await` before `entry.el.play()` so user gesture token stays intact!
+    const needSeek =
+      startSec > 0 &&
+      entry.el.readyState >= 1 &&
+      (entry.el.currentTime < startSec - 0.35 || (endSec != null && entry.el.currentTime >= endSec));
+    if (needSeek) {
+      try {
+        entry.el.currentTime = startSec;
+      } catch {}
+    }
+
+    const wasPaused = entry.el.paused;
+    if (wasPaused) {
+      try {
+        entry.el.volume = 0.02;
+      } catch {}
+      entry.fadeTargetVol = 0.02;
+    }
+
+    const playPromise = entry.el.play();
+    this.fadeGain(entry, volume, fadeSec);
+
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise
+        .then(() => {
+          if (this.pendingRetryKey === key) {
+            this.pendingRetryKey = null;
+            if (isMusic && label) this.setNowPlaying(label);
+          }
+          // Double-check startSec right after playback begins (helps Safari after range fetch)
+          if (startSec > 0 && entry.el.currentTime < startSec - 0.5) {
+            try {
+              entry.el.currentTime = startSec;
+            } catch {}
+          }
+        })
+        .catch(() => {
+          if (isMusic) {
+            this.pendingRetryKey = key;
+            if (label) this.setNowPlaying(`Tap to play · ${label}`);
+            this.bindGestureRecovery();
+          }
+        });
     }
 
     return entry;
@@ -182,41 +304,25 @@ export class SoundDirector {
   bindGestureRecovery() {
     if (this.gestureHookBound) return;
     this.gestureHookBound = true;
-    const recover = async () => {
+    const recover = () => {
       this.gestureHookBound = false;
       window.removeEventListener('pointerdown', recover);
       window.removeEventListener('touchend', recover);
-      if (this.ctx && this.ctx.state === 'suspended') {
-        await this.ctx.resume().catch(() => {});
-      }
       const key = this.pendingRetryKey || this.activeMusicKey;
       if (key && !this.muted) {
         this.pendingRetryKey = null;
-        this.crossfadeMusic(key, this.activeMusicVolume || 0.48, 1.2);
+        this.crossfadeMusic(key, this.activeMusicVolume || 0.48, 1.0);
       }
     };
     window.addEventListener('pointerdown', recover, { passive: true, once: true });
     window.addEventListener('touchend', recover, { passive: true, once: true });
   }
 
-  fadeGain(entry, targetVol, durationSec = 1.6) {
-    if (!entry) return;
-    const vol = this.muted ? 0 : targetVol;
-    if (entry.gain && this.ctx) {
-      const now = this.ctx.currentTime;
-      entry.gain.gain.cancelScheduledValues(now);
-      entry.gain.gain.setValueAtTime(entry.gain.gain.value, now);
-      entry.gain.gain.linearRampToValueAtTime(targetVol, now + durationSec);
-    } else {
-      entry.el.volume = Math.max(0, Math.min(1, vol));
-    }
-  }
-
-  async crossfadeMusic(nextKey, volume = 0.48, fadeSec = 2.4) {
+  crossfadeMusic(nextKey, volume = 0.48, fadeSec = 2.2) {
     const track = this.config?.tracks?.[nextKey];
-    if (!track) return;
+    if (!track || track.enabled === false) return null;
 
-    const entry = await this.playChannel(nextKey, track.src, {
+    const entry = this.playChannel(nextKey, track.src, {
       volume,
       fadeSec,
       loop: true,
@@ -226,32 +332,28 @@ export class SoundDirector {
       endSec: track.endSec ?? null,
     });
 
-    // If the track file is not present yet (e.g. optional MP3 slot), keep current bed gentle instead of silence
-    const nextReady = entry && !entry.failed && !entry.el?.paused;
     for (const [k, ch] of this.channels.entries()) {
-      if (k !== nextKey && this.config?.tracks?.[k]) {
-        if (!nextReady) {
-          if (ch.el && !ch.el.paused) this.fadeGain(ch, Math.min(0.28, volume), 1.4);
-          continue;
+      if (k === nextKey || !this.config?.tracks?.[k]) continue;
+      if (ch.pauseTimer) clearTimeout(ch.pauseTimer);
+      this.fadeGain(ch, 0, Math.min(fadeSec, 1.6));
+      ch.pauseTimer = setTimeout(() => {
+        ch.pauseTimer = null;
+        if (this.activeMusicKey !== k && !ch.el.paused) {
+          ch.el.pause();
         }
-        this.fadeGain(ch, 0, fadeSec);
-        setTimeout(() => {
-          if (this.activeMusicKey !== k && ch.el && !ch.el.paused) {
-            ch.el.pause();
-          }
-        }, fadeSec * 1000 + 200);
-      }
+      }, Math.min(fadeSec, 1.6) * 1000 + 180);
     }
+
     return entry;
   }
 
   playCue(key, volume = 0.36, durationMs = 11000) {
     const track = this.config?.tracks?.[key];
-    if (!track || !this.unlocked) return;
+    if (!track || track.enabled === false || !this.unlocked) return;
     this.setNowPlaying(track.label);
     this.playChannel(key, track.src, {
       volume,
-      fadeSec: 1.8,
+      fadeSec: 1.6,
       loop: false,
       label: track.label,
       isMusic: false,
@@ -259,8 +361,8 @@ export class SoundDirector {
     setTimeout(() => {
       const ch = this.channels.get(key);
       if (ch) {
-        this.fadeGain(ch, 0, 2.2);
-        setTimeout(() => ch.el?.pause(), 2400);
+        this.fadeGain(ch, 0, 2.0);
+        setTimeout(() => ch.el?.pause(), 2200);
       }
       const bed = this.config?.tracks?.[this.activeMusicKey];
       if (bed) this.setNowPlaying(bed.label);
@@ -284,46 +386,14 @@ export class SoundDirector {
     });
   }
 
-  /**
-   * Monitors Dream Girl's Web Audio frequency energy around dissolveCueSec
-   * so the dissolve snaps to a phrase/beat transient if audio is playing,
-   * otherwise fires cleanly at targetSec.
-   */
   waitForRevealDissolveCue(targetSec = 11.0, onCue) {
-    const startMs = performance.now();
-    const ch = this.channels.get('dreamGirl');
-    let fired = false;
-
-    const tick = () => {
-      if (fired) return;
-      const elapsed = (performance.now() - startMs) / 1000;
-      const hasAudio = ch && ch.analyser && ch.el && !ch.el.paused && ch.loaded;
-
-      if (hasAudio && elapsed >= targetSec - 0.85) {
-        const bins = new Uint8Array(ch.analyser.frequencyBinCount);
-        ch.analyser.getByteFrequencyData(bins);
-        // Low-mid bass & vocal energy peak check
-        let sum = 0;
-        for (let i = 1; i < 14; i++) sum += bins[i];
-        const avg = sum / 13;
-        if (avg > 145 || elapsed >= targetSec + 0.6) {
-          fired = true;
-          onCue();
-          return;
-        }
-      } else if (elapsed >= targetSec) {
-        fired = true;
-        onCue();
-        return;
-      }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    setTimeout(() => onCue?.(), targetSec * 1000);
   }
 
   setTrackSource(key, src, customLabel = null) {
     const existing = this.channels.get(key);
     if (existing) {
+      if (existing.pauseTimer) clearTimeout(existing.pauseTimer);
       try {
         existing.el.pause();
         existing.el.src = '';
@@ -332,11 +402,11 @@ export class SoundDirector {
     }
     if (this.config?.tracks?.[key]) {
       this.config.tracks[key].src = src;
+      this.config.tracks[key].enabled = true;
       if (customLabel) this.config.tracks[key].label = customLabel;
     }
-    // If this track is currently active, start playing the newly uploaded file immediately
     if (this.activeMusicKey === key && this.unlocked) {
-      this.crossfadeMusic(key, 0.5, 0.8);
+      this.crossfadeMusic(key, this.activeMusicVolume || 0.5, 0.8);
     }
   }
 
@@ -350,8 +420,9 @@ export class SoundDirector {
    * Subtle airy candle-blow breeze synthesized cleanly via filtered Web Audio noise.
    */
   playCandleBreath() {
-    if (!this.ctx || !this.masterGain || this.muted) return;
+    if (!this.ctx || this.muted) return;
     try {
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       const dur = 0.75;
       const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
       const ch = buf.getChannelData(0);
@@ -371,22 +442,15 @@ export class SoundDirector {
       gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(this.masterGain);
+      gain.connect(this.ctx.destination);
       src.start();
     } catch {}
   }
 
   toggleMute() {
     this.muted = !this.muted;
-    if (this.masterGain && this.ctx) {
-      const now = this.ctx.currentTime;
-      this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
-      this.masterGain.gain.linearRampToValueAtTime(this.muted ? 0 : 1, now + 0.25);
-    } else {
-      for (const ch of this.channels.values()) {
-        ch.el.volume = this.muted ? 0 : 0.4;
-      }
+    for (const ch of this.channels.values()) {
+      ch.el.muted = this.muted;
     }
     if (this.muteBtnEl) {
       this.muteBtnEl.textContent = this.muted ? 'Unmute' : 'Mute';
@@ -405,9 +469,22 @@ export class SoundDirector {
       if (this.ctx && this.ctx.state === 'running') {
         this.ctx.suspend().catch(() => {});
       }
+      const active = this.channels.get(this.activeMusicKey);
+      if (active && !active.el.paused) {
+        active.wasPlayingBeforeHide = true;
+        active.el.pause();
+      }
     } else if (this.unlocked) {
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
+      }
+      const active = this.channels.get(this.activeMusicKey);
+      if (active?.wasPlayingBeforeHide && !this.muted) {
+        active.wasPlayingBeforeHide = false;
+        active.el.play().catch(() => {
+          this.pendingRetryKey = this.activeMusicKey;
+          this.bindGestureRecovery();
+        });
       }
     }
   }

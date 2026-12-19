@@ -312,6 +312,7 @@ export const SITE_CONTENT = {
         src: "/assets/audio/barso-re-megha.mp3",
         label: "Barso Re Megha",
         preload: false,
+        enabled: false,
       },
       dreamGirl: {
         src: "/assets/audio/dream-girl.mp3",
