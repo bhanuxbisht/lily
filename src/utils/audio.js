@@ -75,6 +75,17 @@ export class SoundDirector {
     el.loop = loop && endSec == null;
     el.crossOrigin = 'anonymous';
     const entry = { el, gain: null, source: null, analyser: null, loaded: false, failed: false, label, startSec, endSec };
+
+    const seekToStartIfNeeded = () => {
+      if (entry.startSec > 0 && (el.currentTime < entry.startSec - 0.35 || (entry.endSec != null && el.currentTime >= entry.endSec))) {
+        try { el.currentTime = entry.startSec; } catch {}
+      }
+    };
+
+    if (startSec > 0) {
+      el.addEventListener('loadedmetadata', seekToStartIfNeeded);
+      el.addEventListener('playing', seekToStartIfNeeded, { once: true });
+    }
     if (endSec != null && endSec > startSec) {
       el.addEventListener('timeupdate', () => {
         if (el.currentTime >= endSec) {

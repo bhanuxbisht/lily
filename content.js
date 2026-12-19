@@ -292,14 +292,15 @@ export const SITE_CONTENT = {
         src: "/assets/audio/dil-se-dil.mp3",
         label: "Dil Se Dil",
         preload: false,
-        // Optional segment cue in seconds if using the full track (e.g. startSec: 52, endSec: 82)
-        startSec: 0,
-        endSec: null,
+        startSec: 43,
+        endSec: 70,
       },
       aaogeJabTum: {
         src: "/assets/audio/aaoge-jab-tum.mp3",
         label: "Aaoge Jab Tum",
         preload: false,
+        startSec: 62,
+        endSec: 112,
       },
       barsoReMegha: {
         src: "/assets/audio/barso-re-megha.mp3",
@@ -310,8 +311,8 @@ export const SITE_CONTENT = {
         src: "/assets/audio/dream-girl.mp3",
         label: "Dream Girl (Kisi Shayar Ki Ghazal)",
         preload: false,
-        // Approximate phrase/beat target (seconds) where the photo dissolve peaks
-        dissolveCueSec: 11.0,
+        startSec: 24,
+        endSec: 88,
       },
     },
     ambient: {

@@ -115,9 +115,12 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
   let missingPhotoNotice = null;
   let animRaf = null;
   let started = false;
+  let inView = true;
   let startTimeMs = 0;
-  let dissolveTriggered = false;
-  let dissolveStartSec = cfg.timings.holdEndSec; // 11s default, synced by Web Audio
+
+  // Permanent animated stardust + whole-word portrait (no photo reveal/dissolve)
+  photo.style.display = 'none';
+  bloom.style.display = 'none';
 
   function setupCanvasSize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -196,31 +199,6 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
 
     sCtx.drawImage(img, sx, sy, sw, sh, 0, 0, LOGICAL_W, LOGICAL_H);
     const pixels = sCtx.getImageData(0, 0, LOGICAL_W, LOGICAL_H).data;
-
-    // Pre-render cleanly vignette-masked 1:1 photo canvas (dropping wall switchboard & door edge)
-    const alignedPhotoCanvas = document.createElement('canvas');
-    alignedPhotoCanvas.width = LOGICAL_W * dpr;
-    alignedPhotoCanvas.height = LOGICAL_H * dpr;
-    const apCtx = alignedPhotoCanvas.getContext('2d');
-    apCtx.scale(dpr, dpr);
-    apCtx.save();
-    apCtx.beginPath();
-    apCtx.ellipse(LOGICAL_W * 0.48, LOGICAL_H * 0.50, LOGICAL_W * 0.41, LOGICAL_H * 0.42, 0, 0, Math.PI * 2);
-    apCtx.clip();
-    apCtx.drawImage(img, sx, sy, sw, sh, 0, 0, LOGICAL_W, LOGICAL_H);
-    apCtx.restore();
-    apCtx.save();
-    apCtx.globalCompositeOperation = 'destination-in';
-    apCtx.translate(LOGICAL_W * 0.48, LOGICAL_H * 0.50);
-    apCtx.scale(1, (LOGICAL_H * 0.42) / (LOGICAL_W * 0.41));
-    const maskGrad = apCtx.createRadialGradient(0, 0, LOGICAL_W * 0.21, 0, 0, LOGICAL_W * 0.41);
-    maskGrad.addColorStop(0, 'rgba(0, 0, 0, 1)');
-    maskGrad.addColorStop(0.7, 'rgba(0, 0, 0, 0.92)');
-    maskGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    apCtx.fillStyle = maskGrad;
-    apCtx.fillRect(-LOGICAL_W, -LOGICAL_H, LOGICAL_W * 2, LOGICAL_H * 2);
-    apCtx.restore();
-    photo._alignedCanvas = alignedPhotoCanvas;
 
     // Oval bounds around her face, hair, upper body and bouquet
     const ovalCx = LOGICAL_W * 0.48;
@@ -535,17 +513,13 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
     const elapsed = (nowMs - startTimeMs) / 1000;
     const T = cfg.timings;
     const totalLines = Math.max(1, lineBaselines.length);
-
-    // 11.4–14.2s: Dissolve into real 1:1 aligned photo
-    const dissolveStart = dissolveTriggered ? dissolveStartSec : 999;
-    const dissolveProgress = dissolveTriggered
-      ? Math.min(1, Math.max(0, (elapsed - dissolveStart) / 2.8))
-      : 0;
+    const settled = elapsed >= T.settleEndSec;
 
     ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // Subtle soft aura glow behind Sakshi's stardust-word portrait on pure #090C0A
-    const auraAlpha = Math.min(1, elapsed / 1.4) * (1 - easeInOutQuad(dissolveProgress));
+    // Gentle living aura glow behind Sakshi's permanent stardust-word portrait
+    const auraBreath = settled ? 0.9 + 0.1 * Math.sin(elapsed * 1.1) : 1.0;
+    const auraAlpha = Math.min(1, elapsed / 1.4) * auraBreath;
     if (auraAlpha > 0.01) {
       ctx.save();
       ctx.globalAlpha = auraAlpha;
@@ -553,116 +527,100 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
         LOGICAL_W * 0.48, LOGICAL_H * 0.46, 16,
         LOGICAL_W * 0.48, LOGICAL_H * 0.48, LOGICAL_W * 0.48
       );
-      g.addColorStop(0, 'rgba(232, 195, 200, 0.08)');
-      g.addColorStop(0.6, 'rgba(212, 191, 168, 0.03)');
+      g.addColorStop(0, 'rgba(232, 195, 200, 0.10)');
+      g.addColorStop(0.6, 'rgba(212, 191, 168, 0.04)');
       g.addColorStop(1, 'rgba(9, 12, 10, 0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
       ctx.restore();
     }
 
-    if (dissolveTriggered && photo._alignedCanvas && dissolveProgress > 0.01) {
-      ctx.save();
-      ctx.globalAlpha = easeInOutQuad(dissolveProgress);
-      ctx.drawImage(photo._alignedCanvas, 0, 0, LOGICAL_W, LOGICAL_H);
-      ctx.restore();
-    }
-
-    // Glowing stardust coordinates + coordinated whole words flying in like Lily bouquet
-    const typeFadeOut = 1 - easeInOutQuad(dissolveProgress);
-    if (typeFadeOut > 0.01) {
-      ctx.save();
-      ctx.globalAlpha = typeFadeOut;
-
-      // Slim blush baseline sweep line during settle phase (2s -> 7.8s)
-      if (elapsed >= T.cloudDriftSec && elapsed <= T.settleEndSec - 1.0) {
-        const sweepP = Math.min(1, (elapsed - T.cloudDriftSec) / (T.settleEndSec - T.cloudDriftSec - 1.2));
-        const guideIdx = Math.min(totalLines - 1, Math.floor(sweepP * totalLines));
-        const guideY = lineBaselines[guideIdx];
-        if (guideY !== undefined) {
-          ctx.strokeStyle = 'rgba(232, 195, 200, 0.28)';
-          ctx.lineWidth = 0.75;
-          ctx.beginPath();
-          ctx.moveTo(36, guideY + 2);
-          ctx.lineTo(LOGICAL_W - 36, guideY + 2);
-          ctx.stroke();
-        }
-      }
-
-      // Layer 1: Micro stardust coordinates tracing exact portrait realism
-      for (const d of dustPoints) {
-        const dStart = d.isFace ? 4.4 + d.rowRatio * 2.4 : 1.0 + d.rowRatio * 4.2;
-        const p = clamp01((elapsed - dStart) / 1.45);
-        const e = easeOutCubic(p);
-        let curX = d.startX + (d.x - d.startX) * e;
-        let curY = d.startY + (d.y - d.startY) * e;
-        if (p < 0.05) {
-          curX += Math.sin(elapsed * 0.9 + d.driftPhase) * 6;
-          curY += Math.cos(elapsed * 0.75 + d.driftPhase) * 4;
-        }
-        // Golden blush ember tint while flying -> Sakshi photo RGB when settled (like lilyBouquetWebGL!)
-        const goldMix = 1 - Math.pow(e, 1.3);
-        const cr = Math.round(d.r * (1 - goldMix) + 244 * goldMix);
-        const cg = Math.round(d.g * (1 - goldMix) + 206 * goldMix);
-        const cb = Math.round(d.b * (1 - goldMix) + 186 * goldMix);
-        const ca = d.alpha * (0.28 + 0.56 * e) * typeFadeOut;
-        ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${ca.toFixed(3)})`;
+    // Slim blush baseline sweep line during settle phase (2s -> 7.8s)
+    if (elapsed >= T.cloudDriftSec && elapsed <= T.settleEndSec - 1.0) {
+      const sweepP = Math.min(1, (elapsed - T.cloudDriftSec) / (T.settleEndSec - T.cloudDriftSec - 1.2));
+      const guideIdx = Math.min(totalLines - 1, Math.floor(sweepP * totalLines));
+      const guideY = lineBaselines[guideIdx];
+      if (guideY !== undefined) {
+        ctx.strokeStyle = 'rgba(232, 195, 200, 0.28)';
+        ctx.lineWidth = 0.75;
         ctx.beginPath();
-        ctx.arc(curX, curY, d.radius * (1.25 - 0.25 * e), 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(36, guideY + 2);
+        ctx.lineTo(LOGICAL_W - 36, guideY + 2);
+        ctx.stroke();
       }
-
-      // Layer 2: Coordinated colored whole words homing top-to-bottom into their coordinates
-      for (const tok of layoutTokens) {
-        const rowRatio = tok.lineIdx / totalLines;
-        const tokenStart = tok.isFaceRegion
-          ? 4.8 + rowRatio * 2.4
-          : T.cloudDriftSec + rowRatio * 4.0;
-        const tokenDur = 1.45;
-
-        let curX = tok.startX;
-        let curY = tok.startY;
-        let e = 0;
-        let aScale = 0.24;
-
-        if (elapsed < tokenStart) {
-          const driftT = elapsed * 0.8 + tok.driftPhase;
-          curX += Math.sin(driftT) * 7;
-          curY += Math.cos(driftT * 0.75) * 5;
-          aScale = Math.min(0.28, elapsed * 0.22);
-        } else {
-          const p = Math.min(1, (elapsed - tokenStart) / tokenDur);
-          e = easeOutCubic(p);
-          curX = tok.startX + (tok.x - tok.startX) * e;
-          curY = tok.startY + (tok.y - tok.startY) * e;
-          aScale = 0.28 + 0.72 * e;
-        }
-
-        const goldMix = 1 - Math.pow(e, 1.4);
-        const cr = Math.round(tok.r * (1 - goldMix) + 245 * goldMix);
-        const cg = Math.round(tok.g * (1 - goldMix) + 210 * goldMix);
-        const cb = Math.round(tok.b * (1 - goldMix) + 194 * goldMix);
-
-        ctx.font = tok.fontSpec;
-        ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${(tok.alpha * aScale * typeFadeOut).toFixed(3)})`;
-        ctx.fillText(tok.word, curX, curY);
-      }
-      ctx.restore();
     }
 
-    // Soft warm light bloom peak around mid-dissolve (0px aligned photo already drawn on canvas)
-    if (dissolveTriggered) {
-      const bloomBell = Math.sin(dissolveProgress * Math.PI);
-      bloom.style.opacity = (bloomBell * 0.78).toFixed(3);
-      photo.style.opacity = '0';
+    // Layer 1: Micro stardust coordinates tracing exact portrait realism (permanently twinkling)
+    for (const d of dustPoints) {
+      const dStart = d.isFace ? 4.4 + d.rowRatio * 2.4 : 1.0 + d.rowRatio * 4.2;
+      const p = clamp01((elapsed - dStart) / 1.45);
+      const e = easeOutCubic(p);
+      let curX = d.startX + (d.x - d.startX) * e;
+      let curY = d.startY + (d.y - d.startY) * e;
+      if (p < 0.05) {
+        curX += Math.sin(elapsed * 0.9 + d.driftPhase) * 6;
+        curY += Math.cos(elapsed * 0.75 + d.driftPhase) * 4;
+      } else if (e >= 1) {
+        // Subtle living micro-shimmer once settled forever
+        curX += Math.sin(elapsed * 1.1 + d.driftPhase) * 0.35;
+        curY += Math.cos(elapsed * 0.95 + d.driftPhase) * 0.35;
+      }
+      // Golden blush ember tint while flying -> Sakshi photo RGB when settled
+      const goldMix = 1 - Math.pow(e, 1.3);
+      const cr = Math.round(d.r * (1 - goldMix) + 244 * goldMix);
+      const cg = Math.round(d.g * (1 - goldMix) + 206 * goldMix);
+      const cb = Math.round(d.b * (1 - goldMix) + 186 * goldMix);
+      const shimmer = e >= 1 ? 0.84 + 0.16 * Math.sin(elapsed * 1.6 + d.driftPhase) : 1.0;
+      const ca = d.alpha * (0.30 + 0.62 * e) * shimmer;
+      ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${ca.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(curX, curY, d.radius * (1.25 - 0.25 * e), 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // 14s+: Final wish fades in
-    if (dissolveTriggered && dissolveProgress >= 0.82) {
+    // Layer 2: Coordinated colored whole words permanently resting in their portrait coordinates
+    for (const tok of layoutTokens) {
+      const rowRatio = tok.lineIdx / totalLines;
+      const tokenStart = tok.isFaceRegion
+        ? 4.8 + rowRatio * 2.4
+        : T.cloudDriftSec + rowRatio * 4.0;
+      const tokenDur = 1.45;
+
+      let curX = tok.startX;
+      let curY = tok.startY;
+      let e = 0;
+      let aScale = 0.24;
+
+      if (elapsed < tokenStart) {
+        const driftT = elapsed * 0.8 + tok.driftPhase;
+        curX += Math.sin(driftT) * 7;
+        curY += Math.cos(driftT * 0.75) * 5;
+        aScale = Math.min(0.28, elapsed * 0.22);
+      } else {
+        const p = Math.min(1, (elapsed - tokenStart) / tokenDur);
+        e = easeOutCubic(p);
+        curX = tok.startX + (tok.x - tok.startX) * e;
+        curY = tok.startY + (tok.y - tok.startY) * e;
+        aScale = 0.28 + 0.72 * e;
+      }
+
+      const goldMix = 1 - Math.pow(e, 1.4);
+      const cr = Math.round(tok.r * (1 - goldMix) + 245 * goldMix);
+      const cg = Math.round(tok.g * (1 - goldMix) + 210 * goldMix);
+      const cb = Math.round(tok.b * (1 - goldMix) + 194 * goldMix);
+      const wordBreath = e >= 1 ? 0.94 + 0.06 * Math.sin(elapsed * 1.2 + tok.driftPhase) : 1.0;
+
+      ctx.font = tok.fontSpec;
+      ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${(tok.alpha * aScale * wordBreath).toFixed(3)})`;
+      ctx.fillText(tok.word, curX, curY);
+    }
+
+    // Reveal heading & closing line gently once the face words settle (~9.2s)
+    if (elapsed >= T.settleEndSec + 0.4) {
       finale.classList.add('is-visible');
     }
 
-    if (!dissolveTriggered || dissolveProgress < 1 || elapsed < T.totalSec + 0.5) {
+    if (inView) {
       animRaf = requestAnimationFrame(renderTimeline);
     } else {
       animRaf = null;
@@ -677,41 +635,19 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
     }
     if (animRaf) cancelAnimationFrame(animRaf);
     startTimeMs = performance.now();
-    dissolveTriggered = false;
-    photo.style.opacity = '0';
-    bloom.style.opacity = '0';
     finale.classList.remove('is-visible');
 
     // Start Dream Girl audio and lift petals softly
     sound?.crossfadeMusic('dreamGirl', 0.52, 2.2);
     petals?.setDensity(11, 0.14);
 
-    // Sync dissolve to Web Audio beat/phrase cue around 11s
-    const cueTarget = content.audio?.tracks?.dreamGirl?.dissolveCueSec || cfg.timings.holdEndSec;
-    sound?.waitForRevealDissolveCue(cueTarget, () => {
-      dissolveTriggered = true;
-      dissolveStartSec = (performance.now() - startTimeMs) / 1000;
-    });
-    // Safety fallback if sound is muted/unstarted
-    if (!sound || !sound.unlocked) {
-      setTimeout(() => {
-        if (!dissolveTriggered) {
-          dissolveTriggered = true;
-          dissolveStartSec = (performance.now() - startTimeMs) / 1000;
-        }
-      }, cueTarget * 1000);
-    }
-
     animRaf = requestAnimationFrame(renderTimeline);
   }
 
   function resetAndPlay(scrollToTop = false) {
     started = false;
-    dissolveTriggered = false;
     if (animRaf) cancelAnimationFrame(animRaf);
     animRaf = null;
-    photo.style.opacity = '0';
-    bloom.style.opacity = '0';
     finale.classList.remove('is-visible');
     if (scrollToTop) {
       window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
@@ -719,6 +655,21 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
   }
 
   const readyPromise = preparePortraitLayout();
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    const visObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          inView = entry.isIntersecting;
+          if (inView && started && !reducedMotion && photoReady && !animRaf) {
+            animRaf = requestAnimationFrame(renderTimeline);
+          }
+        }
+      },
+      { threshold: 0.05 }
+    );
+    visObserver.observe(section);
+  }
 
   ScrollTrigger.create({
     trigger: section,
@@ -732,11 +683,8 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
 
   async function updateReferencePhoto(nextSrc, { autoStart = false } = {}) {
     started = false;
-    dissolveTriggered = false;
     if (animRaf) cancelAnimationFrame(animRaf);
     animRaf = null;
-    photo.style.opacity = '0';
-    bloom.style.opacity = '0';
     finale.classList.remove('is-visible');
     await preparePortraitLayout(nextSrc);
     if (autoStart) {
