@@ -31,16 +31,17 @@ export class SoundDirector {
   }
 
   preloadFirstTrack() {
-    const first = this.config?.tracks?.aaogeJabTum;
+    const firstKey = this.config?.tracks?.chapter1Prelude ? 'chapter1Prelude' : 'aaogeJabTum';
+    const first = this.config?.tracks?.[firstKey];
     if (!first?.src) return;
     const el = new Audio();
     el.preload = 'auto';
     el.src = first.src;
     el.loop = true;
     el.crossOrigin = 'anonymous';
-    this.channels.set('aaogeJabTum', { el, gain: null, source: null, analyser: null, loaded: false, label: first.label });
+    this.channels.set(firstKey, { el, gain: null, source: null, analyser: null, loaded: false, label: first.label });
     el.addEventListener('canplaythrough', () => {
-      const ch = this.channels.get('aaogeJabTum');
+      const ch = this.channels.get(firstKey);
       if (ch) ch.loaded = true;
     }, { once: true });
     el.load();

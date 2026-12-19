@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createLilyBouquetScene } from '../utils/lilyBouquetWebGL.js';
+import { StardustTextStage } from '../utils/stardustText.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -82,8 +83,9 @@ export function createChapter0(content, { parent, reducedMotion, onBegin }) {
   return { section, btn, bouquet };
 }
 
-export function createChapter1(content, { parent, reducedMotion }) {
+export function createChapter1(content, { parent, sound, reducedMotion }) {
   const cfg = content.chapter1;
+  const langs = cfg.languages;
   const section = document.createElement('section');
   section.className = 'chapter-languages';
   section.id = 'chapter-languages';
@@ -101,26 +103,33 @@ export function createChapter1(content, { parent, reducedMotion }) {
   const scrim = document.createElement('div');
   scrim.className = 'languages-scrim';
 
+  const halo = document.createElement('div');
+  halo.className = 'languages-halo';
+
   const stage = document.createElement('div');
   stage.className = 'languages-stage';
 
-  const langHint = document.createElement('div');
-  langHint.className = 'lang-name-hint';
+  const stardustCanvas = document.createElement('canvas');
+  stardustCanvas.className = 'languages-stardust-canvas';
+  stardustCanvas.setAttribute('aria-hidden', 'true');
 
-  const phrases = cfg.languages.map((item, idx) => {
-    const p = document.createElement('p');
-    p.className = 'lang-phrase';
-    if (idx === 0) p.classList.add('is-active');
-    p.lang = item.code;
-    p.dir = item.dir;
-    p.dataset.font = item.font;
-    p.textContent = item.text;
-    stage.appendChild(p);
-    return p;
-  });
+  const activeText = document.createElement('p');
+  activeText.className = 'lang-phrase is-stardust-managed';
 
-  langHint.textContent = cfg.languages[0].lang;
-  sticky.append(img, scrim, stage, langHint);
+  stage.append(stardustCanvas, activeText);
+
+  const metaBar = document.createElement('div');
+  metaBar.className = 'lang-meta-bar';
+  metaBar.innerHTML = `
+    <span class="lang-name-hint"></span>
+    <div class="lang-progress-track"><div class="lang-progress-fill"></div></div>
+    <span class="lang-tap-hint">Tap for next</span>
+  `;
+
+  const langHint = metaBar.querySelector('.lang-name-hint');
+  const progressFill = metaBar.querySelector('.lang-progress-fill');
+
+  sticky.append(img, scrim, halo, stage, metaBar);
   section.appendChild(sticky);
 
   if (!reducedMotion) {
@@ -140,34 +149,50 @@ export function createChapter1(content, { parent, reducedMotion }) {
     );
   }
 
+  const textStage = new StardustTextStage(stardustCanvas, activeText, { reducedMotion });
+
   let currentIdx = 0;
-  let timer = null;
   let inView = false;
+  let transitioning = false;
 
-  function showIndex(idx) {
-    const clamped = ((idx % phrases.length) + phrases.length) % phrases.length;
-    if (clamped === currentIdx && phrases[clamped].classList.contains('is-active')) return;
-    phrases[currentIdx].classList.remove('is-active');
-    currentIdx = clamped;
-    phrases[currentIdx].classList.add('is-active');
-    langHint.textContent = cfg.languages[currentIdx].lang;
+  function updateMeta(idx) {
+    const item = langs[idx];
+    langHint.textContent = `${item.lang} · ${idx + 1} / ${langs.length}`;
+    progressFill.style.transform = `scaleX(${(idx + 1) / langs.length})`;
   }
 
-  function startAutoCycle() {
-    if (timer || reducedMotion) return;
-    timer = setInterval(() => {
-      if (inView) {
-        showIndex(currentIdx + 1);
-      }
-    }, cfg.stepDurationMs || 2200);
+  function playIndex(idx) {
+    currentIdx = ((idx % langs.length) + langs.length) % langs.length;
+    transitioning = false;
+    updateMeta(currentIdx);
+    textStage.showPhrase(langs[currentIdx], {
+      onCycleDone: () => {
+        if (inView && !reducedMotion) {
+          playIndex(currentIdx + 1);
+        }
+      },
+    });
   }
 
-  function stopAutoCycle() {
-    if (timer) {
-      clearInterval(timer);
-      timer = null;
+  function advanceNow() {
+    if (transitioning) return;
+    transitioning = true;
+    textStage.triggerExit(() => {
+      playIndex(currentIdx + 1);
+    });
+  }
+
+  sticky.addEventListener('click', () => {
+    if (reducedMotion) {
+      playIndex(currentIdx + 1);
+    } else {
+      advanceNow();
     }
-  }
+  });
+
+  // Prime first Telugu script cleanly
+  updateMeta(0);
+  textStage.showPhrase(langs[0]);
 
   ScrollTrigger.create({
     trigger: section,
@@ -175,32 +200,29 @@ export function createChapter1(content, { parent, reducedMotion }) {
     end: 'bottom 25%',
     onEnter: () => {
       inView = true;
-      startAutoCycle();
+      sound?.crossfadeMusic('chapter1Prelude', 0.46, 2.2);
+      playIndex(currentIdx);
     },
     onEnterBack: () => {
       inView = true;
-      startAutoCycle();
+      sound?.crossfadeMusic('chapter1Prelude', 0.46, 2.2);
+      playIndex(currentIdx);
     },
     onLeave: () => {
       inView = false;
-      stopAutoCycle();
+      textStage.stopLoop();
     },
     onLeaveBack: () => {
       inView = false;
-      stopAutoCycle();
+      textStage.stopLoop();
     },
     onUpdate: (self) => {
-      const scrollIdx = Math.min(
-        phrases.length - 1,
-        Math.floor(self.progress * phrases.length * 0.72)
-      );
-      if (scrollIdx > currentIdx && !reducedMotion) {
-        showIndex(scrollIdx);
-      } else if (reducedMotion) {
-        showIndex(scrollIdx);
+      if (reducedMotion) {
+        const scrollIdx = Math.min(langs.length - 1, Math.floor(self.progress * langs.length));
+        if (scrollIdx !== currentIdx) playIndex(scrollIdx);
       }
     },
   });
 
-  return { section, showIndex };
+  return { section, playIndex };
 }

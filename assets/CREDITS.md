@@ -22,3 +22,4 @@ Personal photos (`bh.jpg`, `bl.jpg`) in `/assets/photos/` and music/ambient trac
 | `/assets/media/landour-peacock.jpg` | Indian peacock fanning feathers (Peacock_on_tree_(52077240794).jpg) | Kandukuru Nagarjun from Bangalore, India | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Peacock_on_tree_(52077240794).jpg) | CC BY 2.0 |
 | `/assets/media/calm-river.jpg` | Calm river in morning fog | Sergey Pesterev | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Fog_on_the_San_Juan_River.jpg) | CC BY-SA 2.0 |
 | `/assets/media/demo-portrait.jpg` | Portrait for dev verification (CC0 Featured Picture) | Autumn Goodman auttgood | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Mother_Nature,_Summer_(Unsplash).jpg) | CC0 |
+| `/assets/audio/chapter1-prelude.mp3` | Erik Satie — Gymnopédie No. 1 (Solo Piano) | Public Domain Recording | [Internet Archive](https://archive.org/details/Gymnopedie_201309) | Public Domain |

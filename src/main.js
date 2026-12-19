@@ -107,6 +107,7 @@ async function bootstrap() {
     reducedMotion,
     onBegin: () => {
       sound.unlock();
+      sound.crossfadeMusic('chapter1Prelude', 0.46, 2.0);
       petals.start(5);
       const ch1El = document.getElementById('chapter-languages');
       if (lenis && ch1El) {
@@ -117,7 +118,7 @@ async function bootstrap() {
     },
   });
 
-  createChapter1(SITE_CONTENT, { parent: stage, reducedMotion });
+  createChapter1(SITE_CONTENT, { parent: stage, sound, reducedMotion });
   createChapter2(SITE_CONTENT, { parent: stage, reducedMotion });
   createChapter3(SITE_CONTENT, { parent: stage, sound, petals, reducedMotion });
   createChapter4(SITE_CONTENT, { parent: stage, reducedMotion });

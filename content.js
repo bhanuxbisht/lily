@@ -46,6 +46,10 @@ export const SITE_CONTENT = {
       { lang: "German", code: "de", text: "Alles Gute zum Geburtstag", dir: "ltr", font: "serif" },
       { lang: "Italian", code: "it", text: "Buon Compleanno", dir: "ltr", font: "serif" },
       { lang: "Swahili", code: "sw", text: "Heri ya Siku ya Kuzaliwa", dir: "ltr", font: "serif" },
+      { lang: "Marathi", code: "mr", text: "वाढदिवसाच्या हार्दिक शुभेच्छा", dir: "ltr", font: "devanagari" },
+      { lang: "Portuguese", code: "pt", text: "Feliz Aniversário", dir: "ltr", font: "serif" },
+      { lang: "Greek", code: "el", text: "Χρόνια πολλά", dir: "ltr", font: "cyrillic" },
+      { lang: "Turkish", code: "tr", text: "Doğum Günün Kutlu Olsun", dir: "ltr", font: "serif" },
     ],
   },
 
@@ -260,10 +264,15 @@ export const SITE_CONTENT = {
   // ---------------------------------------------------------------------------
   audio: {
     tracks: {
+      chapter1Prelude: {
+        src: "/assets/audio/chapter1-prelude.mp3",
+        label: "Gymnopédie No. 1 — Morning Prelude",
+        preload: true,
+      },
       aaogeJabTum: {
         src: "/assets/audio/aaoge-jab-tum.mp3",
         label: "Aaoge Jab Tum",
-        preload: true,
+        preload: false,
       },
       barsoReMegha: {
         src: "/assets/audio/barso-re-megha.mp3",

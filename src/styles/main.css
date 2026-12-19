@@ -299,35 +299,53 @@ body.locked {
   background: var(--scrim-soft);
 }
 
+.languages-halo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    ellipse 72% 36% at 50% 50%,
+    rgba(9, 12, 10, 0.54) 0%,
+    rgba(9, 12, 10, 0) 74%
+  );
+}
+
 .languages-stage {
   position: relative;
   z-index: 2;
   width: 100%;
-  padding: 0 1.75rem;
+  max-width: 560px;
+  height: clamp(16rem, 42dvh, 23rem);
+  padding: 0 1.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 11rem;
   text-align: center;
+  cursor: pointer;
+}
+
+.languages-stardust-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .lang-phrase {
-  position: absolute;
-  width: calc(100% - 3.5rem);
+  position: relative;
+  z-index: 1;
+  width: 100%;
   color: var(--pearl-white);
   font-weight: 400;
-  font-size: clamp(1.65rem, 6.8vw, 2.35rem);
-  line-height: 1.5;
+  font-size: clamp(1.5rem, 6.8vw, 2.55rem);
+  line-height: 1.45;
   opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 1.1s ease, transform 1.4s ease;
-  text-shadow: 0 2px 24px rgba(9, 12, 10, 0.65);
-}
-
-.lang-phrase.is-active {
-  opacity: 1;
-  transform: translateY(0);
+  text-shadow: 0 2px 28px rgba(9, 12, 10, 0.78);
+  user-select: none;
 }
 
 .lang-phrase[data-font="telugu"] { font-family: var(--font-telugu); }
@@ -336,7 +354,7 @@ body.locked {
 .lang-phrase[data-font="malayalam"] { font-family: var(--font-malayalam); }
 .lang-phrase[data-font="devanagari"] { font-family: var(--font-devanagari); line-height: 1.65; }
 .lang-phrase[data-font="bengali"] { font-family: var(--font-bengali); }
-.lang-phrase[data-font="urdu"] { font-family: var(--font-urdu); line-height: 2.15; font-size: clamp(1.7rem, 7vw, 2.3rem); }
+.lang-phrase[data-font="urdu"] { font-family: var(--font-urdu); line-height: 2.1; font-size: clamp(1.6rem, 7vw, 2.4rem); }
 .lang-phrase[data-font="arabic"] { font-family: var(--font-arabic); line-height: 1.85; }
 .lang-phrase[data-font="japanese"] { font-family: var(--font-jp); }
 .lang-phrase[data-font="korean"] { font-family: var(--font-kr); }
@@ -344,17 +362,50 @@ body.locked {
 .lang-phrase[data-font="cyrillic"] { font-family: var(--font-cyrillic); }
 .lang-phrase[data-font="serif"] { font-family: var(--font-serif); font-style: italic; }
 
-.lang-name-hint {
+.lang-meta-bar {
   position: absolute;
-  bottom: var(--safe-bottom);
+  bottom: calc(var(--safe-bottom) + 0.5rem);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 2;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  width: min(76vw, 260px);
+  pointer-events: none;
+}
+
+.lang-name-hint {
   font-family: var(--font-ui);
-  font-size: 0.72rem;
-  color: var(--fog-sage);
-  opacity: 0.72;
+  font-size: 0.74rem;
+  color: var(--pearl-white);
+  opacity: 0.78;
   letter-spacing: 0.04em;
+}
+
+.lang-progress-track {
+  width: 100%;
+  height: 1px;
+  background: rgba(242, 239, 233, 0.16);
+  overflow: hidden;
+}
+
+.lang-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--blush-saree);
+  transform-origin: left center;
+  transform: scaleX(0.05);
+  transition: transform 0.65s ease;
+}
+
+.lang-tap-hint {
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  color: var(--fog-sage);
+  opacity: 0.62;
+  letter-spacing: 0.03em;
 }
 
 /* -------------------------------------------------------------------------
