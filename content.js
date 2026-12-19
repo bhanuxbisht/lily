@@ -9,6 +9,8 @@ export const SITE_CONTENT = {
     title: "For Sakshi",
     recipientName: "Sakshi",
     preloaderText: "Quiet morning in Landour",
+    // Set to false before sending the final link to Sakshi
+    showTestUploader: true,
   },
 
   // ---------------------------------------------------------------------------
@@ -20,22 +22,33 @@ export const SITE_CONTENT = {
   },
 
   // ---------------------------------------------------------------------------
+  // BELGIAN CHOCOLATE CAKE & CANDLES
+  // ---------------------------------------------------------------------------
+  cake: {
+    media: "/assets/media/belgian-cake.jpg",
+    prompt: "Make a wish, Sakshi.",
+    buttonLabel: "Blow out the candles",
+    celebratedLine: "Happy Birthday, Sakshi.",
+    relightLabel: "Relight candles",
+  },
+
+  // ---------------------------------------------------------------------------
   // CHAPTER 1: HAPPY BIRTHDAY IN MANY LANGUAGES
-  // South Indian languages first, then Indian & global scripts.
+  // English & Hindi first, followed by South Indian, Indian & global scripts.
   // ---------------------------------------------------------------------------
   chapter1: {
     backdrop: "/assets/media/blossom-soft.jpg",
-    backdropAlt: "Soft-focus pale pink blossoms in morning mist",
+    backdropAlt: "Soft-focus pale blush flowers",
     stepDurationMs: 2200,
     languages: [
+      { lang: "English", code: "en", text: "Happy Birthday", dir: "ltr", font: "serif" },
+      { lang: "Hindi", code: "hi", text: "जन्मदिन की शुभकामनाएँ", dir: "ltr", font: "devanagari" },
       { lang: "Telugu", code: "te", text: "పుట్టినరోజు శుభాకాంక్షలు", dir: "ltr", font: "telugu" },
       { lang: "Tamil", code: "ta", text: "பிறந்தநாள் வாழ்த்துக்கள்", dir: "ltr", font: "tamil" },
       { lang: "Kannada", code: "kn", text: "ಹುಟ್ಟುಹಬ್ಬದ ಶುಭಾಶಯಗಳು", dir: "ltr", font: "kannada" },
       { lang: "Malayalam", code: "ml", text: "ജന്മദിനാശംസകൾ", dir: "ltr", font: "malayalam" },
-      { lang: "Hindi", code: "hi", text: "जन्मदिन की शुभकामनाएँ", dir: "ltr", font: "devanagari" },
       { lang: "Bengali", code: "bn", text: "শুভ জন্মদিন", dir: "ltr", font: "bengali" },
       { lang: "Urdu", code: "ur", text: "سالگرہ مبارک", dir: "rtl", font: "urdu" },
-      { lang: "English", code: "en", text: "Happy Birthday", dir: "ltr", font: "serif" },
       { lang: "Spanish", code: "es", text: "Feliz Cumpleaños", dir: "ltr", font: "serif" },
       { lang: "French", code: "fr", text: "Joyeux Anniversaire", dir: "ltr", font: "serif" },
       { lang: "Japanese", code: "ja", text: "お誕生日おめでとう", dir: "ltr", font: "japanese" },

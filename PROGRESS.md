@@ -11,10 +11,12 @@
   - [x] `content.js` at project root with all user prose verbatim (`😭` stripped cleanly), empty song slots (`[VERSE_LINE_1..4]`, `songLineA`, `songLineB`), `CAPTIONS` placeholders (`REPLACE ME` marked), audio tracks, and reveal timings.
   - [x] Bundled local fonts via `@fontsource-variable/newsreader`, `@fontsource-variable/noto-serif-devanagari`, `@fontsource/noto-serif-telugu`, `@fontsource/noto-serif-tamil`, `@fontsource/noto-serif-kannada`, `@fontsource/noto-serif-malayalam`, `@fontsource/plus-jakarta-sans` + Google Fonts `<link>` for Bengali, Urdu, Arabic, Japanese, Korean, Chinese, and Cyrillic.
   - [x] Real licensed Wikimedia Commons photography downloaded into `/assets/media/` and documented in `/assets/CREDITS.md`.
-- [x] **Phase 2: Preloader, Hero (3D Lily Bouquet) & Multilingual Wishes**
+- [x] **Phase 2: Preloader, Hero (3D Peony Bouquet), Cake Celebration & Multilingual Wishes**
   - [x] Themed preloader (`Quiet morning in Landour`) waiting on core fonts and the opening backdrop.
-  - [x] Full-bleed WebGL 3D Lily & Rose Bouquet Hero (`src/utils/lilyBouquetWebGL.js`) ported from `lily_bouquet.py`: glowing stardust particle assembly (`0–4.2s`), 9 blooming Stargazer lilies (freckles, nectar throat, stamens, dewdrop glints), 17-petal cream & blush roses, leaves, pleated blush wrap & silk ribbon bow, interactive pointer tilt, and orbiting iridescent blue Morpho butterfly, followed by `"Sakshi, this one is for you."` + `"Begin"`.
-  - [x] Multilingual wishes: 18 languages in exact order (Telugu, Tamil, Kannada, Malayalam first), RTL shaping for Urdu & Arabic, gentle crossfade + Ken Burns backdrop.
+  - [x] Full-bleed WebGL 3D Peony & Rose Bouquet Hero (`src/utils/lilyBouquetWebGL.js`): glowing stardust particle assembly (`0–4.2s`), 9 lush ruffled peonies (coral-rose heart to blush-ivory petals, golden stamens, dewdrop glints), cream & blush roses, pleated blush wrap & silk bow, pointer tilt, and orbiting iridescent blue Morpho butterfly, followed by `"Sakshi, this one is for you."` + `"Begin"`.
+  - [x] **3D Coordinate Cuttable Belgian Chocolate Cake** (`src/chapters/chapterCake.js`, `src/utils/chocolateCakeWebGL.js`): pure WebGL point-cloud cake matching `lilyBouquetWebGL.js` (zero pasted cake images or cartoon solids) — 3 dense jittered dark ganache tiers with glossy drips, porcelain stand rim & pedestal, blush/mocha piped rosettes, rolled curls & gold leaf specks, 7 slender candles with flickering flames; holds 5 seconds on entry for her wish, blows out candles with curling smoke wisps, slices out a 3D multi-layered wedge (cocoa sponge + dark ganache + pale blush cream + top candle) toward the viewer, automatically scrolls down into the 22-language wishes, and remains completely visible in its finished cut state whenever scrolled back up until **Relight candles** is clicked.
+  - [x] Multilingual wishes (`src/utils/stardustText.js`): 22 languages starting with **English** then **Hindi**, followed by South Indian, Indian, and global scripts, weaving from stardust into crisp serif typography over `blossom-soft.jpg`, with fast cadence (`520ms` enter / `650ms` hold / `380ms` exit) + `"Tap for next"` + Public Domain *Gymnopédie No. 1* prelude MP3 (`assets/audio/chapter1-prelude.mp3`).
+  - [x] Top-right **Test media** panel (`src/utils/testUploader.js`, toggleable via `meta.showTestUploader` in `content.js`) for live preview of local photos (`bh.jpg`, `bl.jpg`, extras) and local audio (`Prelude`, `Aaoge Jab Tum`, `Barso Re Megha`, `Dream Girl`).
 - [x] **Phase 3: Chapter 6 (The Reveal — Typographic Portrait)**
   - [x] Luminance + edge-emphasis sampler for `/assets/photos/bh.jpg` (oval crop dropping right wall & door).
   - [x] Whole-word horizontal baseline typesetting using `Newsreader Variable` (`200`–`800` weight) + `Noto Serif Devanagari Variable` + South Indian `Noto Serif` fonts; waits for `document.fonts.ready` & explicit `document.fonts.load(...)`.
@@ -38,10 +40,11 @@
 - `chapter4.photos[1]` (`bl.jpg`): `"coffee ke saath thodi si masti aur open hair"` — **REPLACE ME**
 
 ## Verification Results (Headless Chromium, `?demo=1`)
-- **Production Bundle**: `dist/index.html` (`1.30 kB`), CSS (`27.15 kB` / `5.17 kB` gzip), JS (`191.96 kB` / `70.42 kB` gzip), built in `969ms`.
-- **`360x640`**: `0` horizontal overflow, preloader dismissed cleanly, `13` loaded font faces, `46 fps` (CPU SwiftShader software WebGL), `~4.69 MB` total transferred page weight (includes bundled variable WOFF2 fonts & downloaded Wikimedia photos).
-- **`390x844`**: `0` horizontal overflow, preloader dismissed cleanly, `13` loaded font faces, `37 fps` (CPU SwiftShader), `~6.62 MB` transferred across full scroll through Chapter 6.
-- **`430x932`**: `0` horizontal overflow, preloader dismissed cleanly, `13` loaded font faces, `32 fps` (CPU SwiftShader), `~3.63 MB` transferred.
+- **Production Bundle**: `dist/index.html` (`1.30 kB`), CSS (`30.88 kB` / `5.85 kB` gzip), JS (`248.40 kB` / `88.52 kB` gzip), built in `1.05s`.
+- **`360x640`**: `0` horizontal overflow, preloader dismissed cleanly, `13` loaded font faces, `17 fps` (CPU SwiftShader software WebGL across multi-layer WebGL scenes), `~5.81 MB` transferred.
+- **`390x844`**: `0` horizontal overflow, preloader dismissed cleanly, `13` loaded font faces, `13 fps` (CPU SwiftShader), `~8.80 MB` transferred across full scroll through Chapter 6.
+- **`430x932`**: `0` horizontal overflow, preloader dismissed cleanly, `13` loaded font faces, `10 fps` (CPU SwiftShader), `~5.81 MB` transferred.
+- **`1280x800`**: `0` horizontal overflow, preloader dismissed cleanly, `13` loaded font faces, `6 fps` (CPU SwiftShader), `~5.81 MB` transferred.
 - **`prefers-reduced-motion: reduce` (`390x844`)**: Verified static settled typographic portrait + `"Happy Birthday, Sakshi"` + `"Watch again"` rendered cleanly with `finaleVisibleReduced: 1`.
 
 ## Decisions & Assumptions

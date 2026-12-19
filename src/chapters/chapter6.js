@@ -127,11 +127,11 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
   setupCanvasSize();
 
   /**
-   * Builds luminance + local contrast grid from reference photo (bh.jpg),
+   * Builds luminance + local contrast grid from reference photo (bh.jpg or test upload),
    * crops to an oval around face/hair/kurta/bouquet, and precomputes
    * whole-word horizontal line coordinates & variable font specs.
    */
-  async function preparePortraitLayout() {
+  async function preparePortraitLayout(overrideSrc = null) {
     await document.fonts.ready;
     // Explicitly nudge variable font weights so Canvas2D never uses fallback
     await Promise.allSettled([
@@ -150,11 +150,12 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
     const useDemo = params.get('demo') === '1';
 
     let img = null;
+    const targetSrc = overrideSrc || cfg.referencePhoto;
     try {
-      img = await loadImage(cfg.referencePhoto);
-      photo.src = cfg.referencePhoto;
+      img = await loadImage(targetSrc);
+      photo.src = targetSrc;
     } catch {
-      if (useDemo) {
+      if (!overrideSrc && useDemo) {
         try {
           const demoPath = '/assets/media/demo-portrait.jpg';
           img = await loadImage(demoPath);
@@ -599,5 +600,20 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
     },
   });
 
-  return { section, readyPromise, startRevealSequence };
+  async function updateReferencePhoto(nextSrc, { autoStart = false } = {}) {
+    started = false;
+    dissolveTriggered = false;
+    if (animRaf) cancelAnimationFrame(animRaf);
+    animRaf = null;
+    photo.style.opacity = '0';
+    bloom.style.opacity = '0';
+    finale.classList.remove('is-visible');
+    await preparePortraitLayout(nextSrc);
+    if (autoStart) {
+      started = true;
+      startRevealSequence();
+    }
+  }
+
+  return { section, readyPromise, startRevealSequence, updateReferencePhoto };
 }

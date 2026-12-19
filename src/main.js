@@ -15,11 +15,13 @@ import { SITE_CONTENT } from '../content.js';
 import { PetalField } from './utils/petals.js';
 import { SoundDirector } from './utils/audio.js';
 import { createPreloader, createChapter0, createChapter1 } from './chapters/chapter0_1.js';
+import { createChapterCake } from './chapters/chapterCake.js';
 import { createChapter2 } from './chapters/chapter2.js';
 import { createChapter3 } from './chapters/chapter3.js';
 import { createChapter4 } from './chapters/chapter4.js';
 import { createChapter5 } from './chapters/chapter5.js';
 import { createChapter6 } from './chapters/chapter6.js';
+import { createTestUploader } from './utils/testUploader.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -109,11 +111,27 @@ async function bootstrap() {
       sound.unlock();
       sound.crossfadeMusic('chapter1Prelude', 0.46, 2.0);
       petals.start(5);
-      const ch1El = document.getElementById('chapter-languages');
-      if (lenis && ch1El) {
-        lenis.scrollTo(ch1El, { duration: 1.8 });
+      const cakeEl = document.getElementById('chapter-cake');
+      if (lenis && cakeEl) {
+        lenis.scrollTo(cakeEl, { duration: 1.8 });
       } else {
-        ch1El?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+        cakeEl?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+      }
+    },
+  });
+
+  createChapterCake(SITE_CONTENT, {
+    parent: stage,
+    sound,
+    petals,
+    reducedMotion,
+    onCelebrateDone: () => {
+      const ch1El = document.getElementById('chapter-languages');
+      if (!ch1El || window.scrollY >= ch1El.offsetTop - 40) return;
+      if (lenis) {
+        lenis.scrollTo(ch1El, { duration: 1.9 });
+      } else {
+        ch1El.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
       }
     },
   });
@@ -121,9 +139,9 @@ async function bootstrap() {
   createChapter1(SITE_CONTENT, { parent: stage, sound, reducedMotion });
   createChapter2(SITE_CONTENT, { parent: stage, reducedMotion });
   createChapter3(SITE_CONTENT, { parent: stage, sound, petals, reducedMotion });
-  createChapter4(SITE_CONTENT, { parent: stage, reducedMotion });
+  const ch4 = createChapter4(SITE_CONTENT, { parent: stage, reducedMotion });
   createChapter5(SITE_CONTENT, { parent: stage, sound, petals, reducedMotion });
-  createChapter6(SITE_CONTENT, {
+  const ch6 = createChapter6(SITE_CONTENT, {
     parent: stage,
     sound,
     petals,
@@ -138,6 +156,41 @@ async function bootstrap() {
       }
     },
   });
+
+  if (SITE_CONTENT.meta.showTestUploader) {
+    const uploader = createTestUploader({
+      onUploadRevealAndFirst: (url) => {
+        ch4.updatePhoto(0, url);
+        ch6.updateReferencePhoto(url, { autoStart: false });
+      },
+      onUploadSecond: (url) => {
+        ch4.updatePhoto(1, url);
+      },
+      onAddExtras: (urls) => {
+        ch4.addExtraPhotos(urls);
+      },
+      onUploadAudio: (trackKey, url) => {
+        sound.unlock();
+        sound.setTrackSource(trackKey, url);
+        if (trackKey === 'chapter1Prelude' || trackKey === 'aaogeJabTum') {
+          sound.crossfadeMusic(trackKey, 0.5, 0.8);
+        }
+      },
+      onJumpGallery: () => {
+        const gEl = document.getElementById('chapter-gallery');
+        if (lenis && gEl) lenis.scrollTo(gEl, { duration: 1.2 });
+        else gEl?.scrollIntoView({ behavior: 'smooth' });
+      },
+      onPreviewReveal: () => {
+        sound.unlock();
+        const rEl = document.getElementById('chapter-reveal');
+        if (lenis && rEl) lenis.scrollTo(rEl, { duration: 1.2 });
+        else rEl?.scrollIntoView({ behavior: 'smooth' });
+        setTimeout(() => ch6.startRevealSequence(), 700);
+      },
+    });
+    document.body.appendChild(uploader.el);
+  }
 
   preloader.setProgress(0.55);
 

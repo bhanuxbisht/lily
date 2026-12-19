@@ -7,6 +7,7 @@ gsap.registerPlugin(ScrollTrigger);
  * Chapter 4: Gallery ("Sakshi, as she is")
  * Varied editorial spread (full-bleed, wide-margin inset, side-by-side pairs),
  * slow scale on scroll, tap-to-enlarge lightbox.
+ * Exposes updatePhoto() & addExtraPhotos() for live local photo testing.
  */
 export function createChapter4(content, { parent, reducedMotion }) {
   const cfg = content.chapter4;
@@ -58,6 +59,8 @@ export function createChapter4(content, { parent, reducedMotion }) {
     if (e.key === 'Escape' && lightbox.classList.contains('is-open')) closeLightbox();
   });
 
+  const cardControllers = [];
+
   function buildPhotoCard(photo, variantClass) {
     const figure = document.createElement('figure');
     figure.className = `gallery-item ${variantClass || ''}`.trim();
@@ -65,31 +68,41 @@ export function createChapter4(content, { parent, reducedMotion }) {
     const frame = document.createElement('div');
     frame.className = 'gallery-frame';
 
-    const img = document.createElement('img');
+    let currentSrc = photo.src;
+    let img = document.createElement('img');
     img.className = 'gallery-img';
-    img.src = photo.src;
-    img.alt = photo.alt;
+    img.alt = photo.alt || 'Sakshi';
     img.loading = 'lazy';
     img.decoding = 'async';
 
-    img.addEventListener('error', () => {
-      img.remove();
-      const slot = document.createElement('div');
-      slot.className = 'gallery-missing-slot';
-      slot.textContent = `Drop ${photo.src.split('/').pop()} into /assets/photos/`;
-      frame.appendChild(slot);
-    });
-
     const caption = document.createElement('figcaption');
     caption.className = 'gallery-caption';
-    caption.textContent = photo.caption;
+    caption.textContent = photo.caption || '';
+
+    function bindImageEvents(targetImg) {
+      targetImg.addEventListener('error', () => {
+        if (frame.querySelector('.gallery-missing-slot')) return;
+        targetImg.style.display = 'none';
+        const slot = document.createElement('div');
+        slot.className = 'gallery-missing-slot';
+        slot.textContent = `Drop ${currentSrc.split('/').pop()} into /assets/photos/ or use Test Photos above`;
+        frame.appendChild(slot);
+      });
+      targetImg.addEventListener('load', () => {
+        targetImg.style.display = 'block';
+        frame.querySelector('.gallery-missing-slot')?.remove();
+      });
+    }
+
+    bindImageEvents(img);
+    img.src = currentSrc;
 
     frame.appendChild(img);
     figure.append(frame, caption);
 
     figure.addEventListener('click', () => {
       if (img.complete && img.naturalWidth > 0) {
-        openLightbox(photo.src, photo.alt, photo.caption);
+        openLightbox(currentSrc, photo.alt || 'Sakshi', caption.textContent);
       }
     });
 
@@ -109,6 +122,15 @@ export function createChapter4(content, { parent, reducedMotion }) {
         }
       );
     }
+
+    cardControllers.push({
+      setSrc(nextSrc) {
+        currentSrc = nextSrc;
+        frame.querySelector('.gallery-missing-slot')?.remove();
+        img.style.display = 'block';
+        img.src = nextSrc;
+      },
+    });
 
     return figure;
   }
@@ -130,5 +152,32 @@ export function createChapter4(content, { parent, reducedMotion }) {
   }
 
   section.append(heading, spread, lightbox);
-  return { section };
+
+  function updatePhoto(index, src) {
+    if (cardControllers[index]) {
+      cardControllers[index].setSrc(src);
+      ScrollTrigger.refresh();
+    }
+  }
+
+  function addExtraPhotos(urls) {
+    for (let i = 0; i < urls.length; i += 2) {
+      if (urls[i + 1]) {
+        const pairWrap = document.createElement('div');
+        pairWrap.className = 'gallery-pair';
+        pairWrap.append(
+          buildPhotoCard({ src: urls[i], alt: 'Sakshi', caption: '' }, ''),
+          buildPhotoCard({ src: urls[i + 1], alt: 'Sakshi', caption: '' }, '')
+        );
+        spread.appendChild(pairWrap);
+      } else {
+        spread.appendChild(
+          buildPhotoCard({ src: urls[i], alt: 'Sakshi', caption: '' }, 'gallery-item--inset')
+        );
+      }
+    }
+    ScrollTrigger.refresh();
+  }
+
+  return { section, updatePhoto, addExtraPhotos };
 }

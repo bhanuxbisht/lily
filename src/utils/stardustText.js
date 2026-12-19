@@ -54,9 +54,9 @@ export class StardustTextStage {
     this.running = false;
     this.onCycleDone = null;
 
-    this.ENTER_MS = 950;
-    this.HOLD_MS = 1450;
-    this.EXIT_MS = 720;
+    this.ENTER_MS = 520;
+    this.HOLD_MS = 650;
+    this.EXIT_MS = 380;
 
     this.resize();
     this._onResize = () => this.resize();

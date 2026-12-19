@@ -10,14 +10,14 @@ const GOLDEN = Math.PI * (3.0 - Math.sqrt(5.0));
 const DOME_CENTER = [0.0, -0.45, 0.0];
 
 const COLORS = {
-  LILY_WHITE: [255 / 255, 242 / 255, 248 / 255],
-  LILY_PINK: [250 / 255, 98 / 255, 168 / 255],
-  LILY_DEEP: [214 / 255, 14 / 255, 100 / 255],
-  LILY_SPOT: [122 / 255, 0 / 255, 44 / 255],
-  LILY_THROAT: [190 / 255, 216 / 255, 84 / 255],
-  FILAMENT: [224 / 255, 226 / 255, 172 / 255],
-  ANTHER: [164 / 255, 60 / 255, 16 / 255],
-  STIGMA: [150 / 255, 70 / 255, 110 / 255],
+  PEONY_IVORY: [252 / 255, 240 / 255, 244 / 255],
+  PEONY_BLUSH: [248 / 255, 192 / 255, 210 / 255],
+  PEONY_ROSE: [236 / 255, 114 / 255, 156 / 255],
+  PEONY_HEART: [198 / 255, 48 / 255, 98 / 255],
+  PEONY_GOLD: [248 / 255, 212 / 255, 108 / 255],
+  FILAMENT: [240 / 255, 224 / 255, 156 / 255],
+  ANTHER: [228 / 255, 168 / 255, 56 / 255],
+  STIGMA: [212 / 255, 96 / 255, 134 / 255],
   ROSE_PINK: [244 / 255, 150 / 255, 150 / 255],
   ROSE_PINK_DARK: [128 / 255, 34 / 255, 52 / 255],
   ROSE_CREAM: [250 / 255, 230 / 255, 188 / 255],
@@ -363,207 +363,107 @@ function generateBouquetData(denseScale = 1.0) {
     }
   }
 
-  // 5. Nine Blooming Stargazer Lilies + Stamens + Dewdrops
-  const LILY_LENGTH = 1.22;
-  const STEPS = 60;
-  const knots = [0, 0.2, 0.4, 0.6, 0.8, 1.0];
-  const closedDeg = [24, 14, 4, -4, -10, -15];
-  const openInnerDeg = [22, 38, 56, 76, 108, 158];
-  const openOuterDeg = [26, 43, 64, 88, 124, 176];
+  // 5. Nine Lush Multi-Layered Ruffled Peonies + Golden Stamens + Dewdrops
+  const rngPeony = makeRng(6);
+  const petalsPerPeony = 26;
+  const nsPeony = Math.round(13 * denseScale);
+  const nuPeony = Math.round(12 * denseScale);
 
-  function buildCurve(bloomVal, kind) {
-    const openArr = kind ? openOuterDeg : openInnerDeg;
-    const rArr = new Float32Array(STEPS + 1);
-    const hArr = new Float32Array(STEPS + 1);
-    const sinArr = new Float32Array(STEPS + 1);
-    const cosArr = new Float32Array(STEPS + 1);
-    let r = 0.05;
-    let h = 0.0;
-    const ds = LILY_LENGTH / STEPS;
-    for (let i = 0; i <= STEPS; i++) {
-      const s = i / STEPS;
-      const cDeg = interpArr(s, knots, closedDeg);
-      const oDeg = interpArr(s, knots, openArr);
-      const th = ((cDeg + (oDeg - cDeg) * bloomVal) * Math.PI) / 180;
-      const sn = Math.sin(th);
-      const cs = Math.cos(th);
-      sinArr[i] = sn;
-      cosArr[i] = cs;
-      r = Math.max(r + sn * ds, 0.01);
-      h += cs * ds;
-      rArr[i] = r;
-      hArr[i] = h;
-    }
-    return { rArr, hArr, sinArr, cosArr, bloomVal };
-  }
+  lilyAxes.forEach((axis, peonyIdx) => {
+    const frame = flowerFrame(axis, rngPeony() * TAU);
+    const origin = [DOME_CENTER[0] + axis[0] * 1.72, DOME_CENTER[1] + axis[1] * 1.72, DOME_CENTER[2] + axis[2] * 1.72];
+    const peonySize = 0.68 + rngPeony() * 0.12;
 
-  const curvesByKind = [
-    [buildCurve(0.0, 0), buildCurve(0.5, 0), buildCurve(1.0, 0)],
-    [buildCurve(0.0, 1), buildCurve(0.5, 1), buildCurve(1.0, 1)],
-  ];
+    function evalPeonyPetal(k, q, s, u, bloomVal, rufflePhase) {
+      const reach = peonySize * (0.62 + 0.44 * q) * (0.76 + 0.24 * bloomVal);
+      const span = 1.25 - 0.28 * q;
+      // Closed bud curls inward; bloomed peony cups generously outward
+      const closedLean = (10 + 26 * Math.pow(q, 1.1)) * (Math.PI / 180);
+      const openLean = (20 + 68 * Math.pow(q, 1.05)) * (Math.PI / 180);
+      const lean = closedLean + (openLean - closedLean) * bloomVal;
 
-  const rngLily = makeRng(6);
-  const nsPetal = Math.round(32 * denseScale);
-  const nvPetal = Math.round(16 * denseScale);
+      // Broad, rounded peony petal profile with silky ruffled rim
+      const roundTip = Math.pow(Math.sin(Math.PI * (0.14 + 0.82 * s)), 0.58);
+      const curl = 0.42 * q * bloomVal * smoothstep(0.58, 1.0, s);
+      const ruffle =
+        (0.055 + 0.04 * q) *
+        Math.sin(u * 9.5 + rufflePhase + s * 4.0) *
+        smoothstep(0.45, 1.0, s);
+      const cup = 0.14 * (1 - u * u) * Math.sin(Math.PI * s);
 
-  lilyAxes.forEach((axis, lilyIdx) => {
-    const frame = flowerFrame(axis, rngLily() * TAU);
-    const origin = [DOME_CENTER[0] + axis[0] * 1.80, DOME_CENTER[1] + axis[1] * 1.80, DOME_CENTER[2] + axis[2] * 1.80];
-    const lilySize = 0.95 + rngLily() * 0.11;
-
-    function evalPetalPose(curve, phi, across, lift, tiltS, tiltV, stepIdx) {
-      const r = curve.rArr[stepIdx] - lift * curve.cosArr[stepIdx];
-      const h = curve.hArr[stepIdx] + lift * curve.sinArr[stepIdx];
-      const wScaled = across * (0.55 + 0.45 * curve.bloomVal);
-      const c = Math.cos(phi);
-      const sn = Math.sin(phi);
-      const local = [(r * c - wScaled * sn) * lilySize, h * lilySize, (r * sn + wScaled * c) * lilySize];
+      const rad =
+        0.03 +
+        0.08 * q +
+        reach * s * roundTip * Math.sin(lean) * 0.92 +
+        0.10 * curl +
+        cup * 0.35;
+      const ht =
+        reach * s * roundTip * Math.cos(lean) * (1.0 - 0.10 * q) -
+        0.07 * curl +
+        0.06 * (1 - q) +
+        ruffle;
+      const ang = GOLDEN * k + u * span * (0.72 + 0.28 * bloomVal);
+      const local = [rad * Math.cos(ang), ht, rad * Math.sin(ang)];
       const pos = applyFrame(local, frame, origin);
-      const radN = tiltS * curve.sinArr[stepIdx] - curve.cosArr[stepIdx];
-      const htN = curve.sinArr[stepIdx] + tiltS * curve.cosArr[stepIdx];
-      const nrm = applyFrameDir([radN * c - tiltV * sn, htN, radN * sn + tiltV * c], frame);
+      const nrm = applyFrameDir(
+        [Math.cos(ang) * Math.sin(lean + 0.3), Math.cos(lean + 0.2), Math.sin(ang) * Math.sin(lean + 0.3)],
+        frame
+      );
       return { pos, nrm };
     }
 
-    for (let k = 0; k < 6; k++) {
-      const kind = k % 2;
-      const width = kind ? 0.22 : 0.33;
-      const wavePhase = rngLily() * TAU;
-      const phi = (TAU * k) / 6;
+    for (let k = 0; k < petalsPerPeony; k++) {
+      const q = k / (petalsPerPeony - 1); // 0 = inner heart, 1 = outer guard petals
+      const rufflePhase = rngPeony() * TAU;
 
-      // Freckles per petal
-      const freckleCount = kind ? 22 : 34;
-      const freckles = [];
-      for (let f = 0; f < freckleCount; f++) {
-        freckles.push({
-          fs: 0.16 + 0.48 * Math.pow(rngLily(), 0.9),
-          fv: rngLily() * 1.4 - 0.7,
-          sz: 0.011 + rngLily() * 0.008,
-        });
-      }
+      for (let is = 0; is < nsPeony; is++) {
+        const s = 0.16 + (0.84 * is) / (nsPeony - 1);
+        for (let iu = 0; iu < nuPeony; iu++) {
+          const u = -1 + (2 * iu) / (nuPeony - 1);
 
-      for (let is = 0; is < nsPetal; is++) {
-        const s = is / (nsPetal - 1);
-        const stepIdx = Math.round(s * STEPS);
-        const shape = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(0.07 + 0.93 * s, 0.95))), 0.80);
-        const edge = 0.80 + 0.06 * Math.sin(23 * s) - 0.22 * smoothstep(0.55, 1.0, s);
+          // Peony color gradient: deep coral-rose heart -> lush blush petals -> creamy ivory ruffled rim
+          let col = mix3(COLORS.PEONY_HEART, COLORS.PEONY_ROSE, smoothstep(0.05, 0.52, q));
+          col = mix3(col, COLORS.PEONY_BLUSH, smoothstep(0.45, 0.95, q));
+          const rimHighlight = smoothstep(0.58, 1.0, s) * (0.45 + 0.55 * q);
+          col = mix3(col, COLORS.PEONY_IVORY, 0.68 * rimHighlight);
+          // Soft inner base depth shadow
+          const baseAO = 0.58 + 0.42 * smoothstep(0.15, 0.58, s);
+          col = col.map((c) => c * baseAO);
 
-        for (let iv = 0; iv < nvPetal; iv++) {
-          const v = -1 + (2 * iv) / (nvPetal - 1);
-          const wave = 17 * s + wavePhase + 1.2 * Math.sign(v);
-          let lift = (0.17 * v * v - 0.055 * Math.exp(-Math.pow(v / 0.16, 2))) * shape * (width / 0.29);
-          lift += 0.05 * Math.sin(wave) * Math.pow(Math.abs(v), 2.5) * shape;
-          let tiltV = -(0.80 * v + 0.55 * Math.sign(v) * Math.exp(-Math.pow((Math.abs(v) - 0.12) / 0.14, 2)) + 0.10 * Math.sin(v * 30.0) * (1 - v * v));
-          let tiltS = -0.48 * Math.cos(wave) * Math.pow(Math.abs(v), 2.5);
-
-          // Color blending: white border -> pink blush -> deep magenta heart -> veins -> green throat -> spots
-          const blush = smoothstep(edge + 0.14, edge - 0.40, Math.abs(v)) * (0.25 + 0.75 * smoothstep(1.04, 0.62, s));
-          let col = mix3(COLORS.LILY_WHITE, COLORS.LILY_PINK, blush);
-          const heart = Math.exp(-Math.pow(v / (0.46 - 0.22 * s), 2)) * smoothstep(1.02, 0.50, s);
-          col = mix3(col, COLORS.LILY_DEEP, 0.80 * heart);
-          const vein = 0.5 + 0.5 * Math.cos(v * 30.0 * (1 - 0.15 * s));
-          col = mix3(col, COLORS.LILY_DEEP, 0.20 * Math.pow(vein, 3) * blush);
-          const rib = Math.exp(-Math.pow(v / 0.055, 2)) * smoothstep(0.95, 0.60, s);
-          col = mix3(col, COLORS.LILY_WHITE, 0.28 * rib);
-          const nectar = smoothstep(0.30, 0.12, s) * Math.exp(-Math.pow(v / 0.30, 2));
-          col = mix3(col, COLORS.LILY_WHITE, 0.55 * smoothstep(0.26, 0.10, s));
-          col = mix3(col, COLORS.LILY_THROAT, nectar);
-          const baseFade = 0.60 + 0.40 * smoothstep(0.0, 0.20, s);
-          col = col.map((c) => c * baseFade);
-
-          let maxPeak = 0;
-          for (const fr of freckles) {
-            const ds = ((s - fr.fs) * LILY_LENGTH) / 1.5;
-            const dv = (v - fr.fv) * width;
-            const p = Math.exp(-(ds * ds + dv * dv) / (fr.sz * fr.sz));
-            if (p > maxPeak) maxPeak = p;
-          }
-          if (maxPeak > 0.05) {
-            lift += 0.014 * maxPeak;
-            col = mix3(col, COLORS.LILY_SPOT, 0.92 * Math.min(1.25 * maxPeak, 1.0));
-          }
-
-          const across = v * shape * width;
-          const c0 = evalPetalPose(curvesByKind[kind][0], phi, across, lift, tiltS, tiltV, stepIdx);
-          const c1 = evalPetalPose(curvesByKind[kind][1], phi, across, lift, tiltS, tiltV, stepIdx);
-          const c2 = evalPetalPose(curvesByKind[kind][2], phi, across, lift, tiltS, tiltV, stepIdx);
-          pushPoint(c0.pos, c1.pos, c2.pos, c2.nrm, col, 1, lilyIdx, 0.02);
+          const p0 = evalPeonyPetal(k, q, s, u, 0.0, rufflePhase);
+          const p1 = evalPeonyPetal(k, q, s, u, 0.5, rufflePhase);
+          const p2 = evalPeonyPetal(k, q, s, u, 1.0, rufflePhase);
+          pushPoint(p0.pos, p1.pos, p2.pos, p2.nrm, col, 1, peonyIdx, 0.02);
         }
       }
 
-      // 4 Dewdrops per petal
-      for (let d = 0; d < 4; d++) {
-        const atS = 0.35 + rngLily() * 0.53;
-        const atV = rngLily() * 1.44 - 0.72;
-        const rad = 0.018 + rngLily() * 0.016;
-        const shape = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(0.07 + 0.93 * atS, 0.95))), 0.80);
-        const wave = 17 * atS + wavePhase + 1.2 * Math.sign(atV);
-        const baseLift = (0.17 * atV * atV - 0.055 * Math.exp(-Math.pow(atV / 0.16, 2))) * shape * (width / 0.29)
-          + 0.05 * Math.sin(wave) * Math.pow(Math.abs(atV), 2.5) * shape;
-
-        for (let da = -2; da <= 2; da++) {
-          for (let db = -2; db <= 2; db++) {
-            const a = da / 2;
-            const b = db / 2;
-            if (a * a + b * b > 1.0) continue;
-            const dome = Math.sqrt(Math.max(0, 1 - a * a - b * b));
-            const sDrop = clamp(atS + (a * rad) / LILY_LENGTH, 0, 1);
-            const stepIdx = Math.round(sDrop * STEPS);
-            const across = atV * shape * width + b * rad;
-            const lift = baseLift + 0.008 + 0.75 * rad * dome;
-            const c0 = evalPetalPose(curvesByKind[kind][0], phi, across, lift, 1.1 * a, 1.1 * b, stepIdx);
-            const c1 = evalPetalPose(curvesByKind[kind][1], phi, across, lift, 1.1 * a, 1.1 * b, stepIdx);
-            const c2 = evalPetalPose(curvesByKind[kind][2], phi, across, lift, 1.1 * a, 1.1 * b, stepIdx);
-            const dewCol = mix3(COLORS.LILY_PINK, COLORS.DEW_HIGHLIGHT, 0.35 + 0.55 * smoothstep(0.2, 1.0, -a));
-            pushPoint(c0.pos, c1.pos, c2.pos, c2.nrm, dewCol, 7, lilyIdx, 0.02);
-          }
+      // Delicate dewdrops on outer peony guard petals
+      if (k > 14 && k % 3 === 0) {
+        for (let d = 0; d < 2; d++) {
+          const ds = 0.55 + rngPeony() * 0.34;
+          const du = (rngPeony() - 0.5) * 1.1;
+          const p0 = evalPeonyPetal(k, q, ds, du, 0.0, rufflePhase);
+          const p1 = evalPeonyPetal(k, q, ds, du, 0.5, rufflePhase);
+          const p2 = evalPeonyPetal(k, q, ds, du, 1.0, rufflePhase);
+          pushPoint(p0.pos, p1.pos, p2.pos, p2.nrm, COLORS.DEW_HIGHLIGHT, 7, peonyIdx, 0.02);
         }
       }
     }
 
-    // Stamens (6 filaments + anthers) & 1 Pistil + Stigma
-    for (let k = 0; k < 7; k++) {
-      const ang = (TAU * (k + 0.5)) / 6;
-      const isPistil = k === 6;
-      const out = [Math.cos(ang), 0, Math.sin(ang)];
-      const reach = isPistil ? 0.90 : 0.72;
-      const spread = isPistil ? 0.14 : 0.46;
-      const bPts = [
-        [0, 0.05, 0],
-        [out[0] * 0.17 * spread, reach * 0.4, out[2] * 0.17 * spread],
-        [out[0] * 0.38 * spread, reach * 0.8, out[2] * 0.38 * spread],
-        [out[0] * spread, reach, out[2] * spread],
-      ];
-      for (let i = 0; i < 16; i++) {
-        const t = i / 15;
-        const p = bezier3(bPts, t);
-        const makePos = (g) => applyFrame([p[0] * g * g * lilySize, p[1] * g * lilySize, p[2] * g * g * lilySize], frame, origin);
-        pushPoint(makePos(0.35), makePos(0.68), makePos(1.0), applyFrameDir(out, frame), COLORS.FILAMENT, 2, lilyIdx, 0.03);
-      }
-      const tip = bPts[3];
-      if (isPistil) {
-        for (let b = 0; b < 32; b++) {
-          const th = rngLily() * TAU;
-          const ph = Math.acos(2 * rngLily() - 1);
-          const ball = [Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)];
-          const makePos = (g) =>
-            applyFrame(
-              [(tip[0] * g * g + ball[0] * 0.045) * lilySize, (tip[1] * g + ball[1] * 0.032) * lilySize, (tip[2] * g * g + ball[2] * 0.045) * lilySize],
-              frame,
-              origin
-            );
-          pushPoint(makePos(0.35), makePos(0.68), makePos(1.0), applyFrameDir(ball, frame), COLORS.STIGMA, 2, lilyIdx, 0.03);
-        }
-      } else {
-        const tang = cross3([0, 1, 0], out);
-        for (let ia = -5; ia <= 5; ia++) {
-          const al = ia / 5;
-          const bx = tip[0] + 0.095 * al * tang[0];
-          const by = tip[1] - 0.025 * al * al;
-          const bz = tip[2] + 0.095 * al * tang[2];
-          const makePos = (g) => applyFrame([bx * g * g * lilySize, by * g * lilySize, bz * g * g * lilySize], frame, origin);
-          pushPoint(makePos(0.35), makePos(0.68), makePos(1.0), applyFrameDir([0, 1, 0], frame), COLORS.ANTHER, 2, lilyIdx, 0.03);
-        }
+    // Golden-amber peony stamen crown tucked delicately in the center
+    const stamenCount = 22;
+    for (let st = 0; st < stamenCount; st++) {
+      const ang = GOLDEN * st * 3.1;
+      const rRing = 0.04 + 0.14 * Math.sqrt(st / stamenCount);
+      for (let ih = 0; ih < 6; ih++) {
+        const f = ih / 5;
+        const makePos = (b) => {
+          const spread = rRing * (0.45 + 0.55 * b);
+          const ht = (0.10 + f * 0.24) * peonySize * (0.55 + 0.45 * b);
+          return applyFrame([spread * Math.cos(ang), ht, spread * Math.sin(ang)], frame, origin);
+        };
+        const col = ih >= 4 ? COLORS.ANTHER : COLORS.FILAMENT;
+        pushPoint(makePos(0.0), makePos(0.5), makePos(1.0), axis, col, 2, peonyIdx, 0.03);
       }
     }
   });

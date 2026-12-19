@@ -73,7 +73,7 @@ body.locked {
 /* Minimal Audio Bar */
 .audio-bar {
   position: fixed;
-  top: var(--safe-top);
+  top: calc(var(--safe-top) + 2.3rem);
   right: clamp(1rem, 3vw, 2.5rem);
   z-index: 60;
   display: flex;
@@ -120,6 +120,104 @@ body.locked {
   border-color: var(--blush-saree);
   color: var(--blush-saree);
   outline: none;
+}
+
+/* Top-Right Testing Photo Uploader */
+.test-uploader {
+  position: fixed;
+  top: var(--safe-top);
+  right: clamp(1rem, 3vw, 2.5rem);
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.test-upload-toggle {
+  appearance: none;
+  background: rgba(9, 12, 10, 0.56);
+  border: 1px solid var(--hairline-blush);
+  color: var(--pearl-white);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  padding: 0.38rem 0.75rem;
+  cursor: pointer;
+}
+
+.test-upload-panel {
+  margin-top: 0.45rem;
+  width: min(86vw, 276px);
+  max-height: 76dvh;
+  overflow-y: auto;
+  padding: 0.9rem;
+  background: #121a15;
+  border: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+}
+
+.test-upload-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.test-upload-divider {
+  height: 1px;
+  background: var(--hairline);
+  margin: 0.1rem 0;
+}
+
+.test-upload-panel[hidden] {
+  display: none;
+}
+
+.test-upload-title {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--pearl-white);
+}
+
+.test-upload-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  color: var(--fog-sage);
+}
+
+.test-upload-field input[type="file"] {
+  font-size: 0.68rem;
+  color: var(--pearl-white);
+  width: 100%;
+}
+
+.test-upload-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.test-action-btn {
+  flex: 1;
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--hairline);
+  color: var(--pearl-white);
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  padding: 0.45rem 0.5rem;
+  cursor: pointer;
+}
+
+.test-action-btn.is-primary {
+  border-color: var(--hairline-blush);
+  color: var(--blush-saree);
 }
 
 /* Themed Preloader */
@@ -264,6 +362,70 @@ body.locked {
 }
 
 /* -------------------------------------------------------------------------
+   BELGIAN CHOCOLATE CAKE & CANDLES
+   ------------------------------------------------------------------------- */
+.chapter-cake {
+  position: relative;
+  height: 115dvh;
+  background-color: #080707;
+}
+
+.cake-sticky {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--safe-top) 1.5rem calc(var(--safe-bottom) + 1.2rem);
+  text-align: center;
+}
+
+.cake-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.cake-controls {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.cake-prompt {
+  font-family: var(--font-serif);
+  font-weight: 300;
+  font-size: clamp(1.38rem, 5.2vw, 2.1rem);
+  line-height: 1.38;
+  color: var(--pearl-white);
+  transition: opacity 0.6s ease;
+}
+
+.cake-blow-btn {
+  margin-top: 1.1rem;
+}
+
+.cake-blow-btn.is-relight {
+  border-color: var(--hairline);
+  color: var(--fog-sage);
+  font-size: 0.74rem;
+  padding: 0.48rem 1.4rem;
+}
+
+/* -------------------------------------------------------------------------
    CHAPTER 1: MULTILINGUAL BIRTHDAY
    ------------------------------------------------------------------------- */
 .chapter-languages {
@@ -288,8 +450,8 @@ body.locked {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: saturate(0.76) contrast(0.96) brightness(0.72);
-  transform: scale(1.04);
+  filter: saturate(0.72) contrast(0.95) brightness(0.46) blur(3px);
+  transform: scale(1.06);
   transition: opacity 0.8s ease;
 }
 

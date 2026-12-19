@@ -248,10 +248,59 @@ export class SoundDirector {
     requestAnimationFrame(tick);
   }
 
+  setTrackSource(key, src, customLabel = null) {
+    const existing = this.channels.get(key);
+    if (existing) {
+      try {
+        existing.el.pause();
+        existing.el.src = '';
+      } catch {}
+      this.channels.delete(key);
+    }
+    if (this.config?.tracks?.[key]) {
+      this.config.tracks[key].src = src;
+      if (customLabel) this.config.tracks[key].label = customLabel;
+    }
+    // If this track is currently active, start playing the newly uploaded file immediately
+    if (this.activeMusicKey === key && this.unlocked) {
+      this.crossfadeMusic(key, 0.5, 0.8);
+    }
+  }
+
   setNowPlaying(label) {
     if (this.nowPlayingEl) {
       this.nowPlayingEl.textContent = label || '';
     }
+  }
+
+  /**
+   * Subtle airy candle-blow breeze synthesized cleanly via filtered Web Audio noise.
+   */
+  playCandleBreath() {
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    try {
+      const dur = 0.75;
+      const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) {
+        const env = Math.sin((i / ch.length) * Math.PI);
+        ch[i] = (Math.random() * 2 - 1) * env * 0.25;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 520;
+      filter.Q.value = 0.9;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.01, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.28, this.ctx.currentTime + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      src.start();
+    } catch {}
   }
 
   toggleMute() {
