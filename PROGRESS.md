@@ -24,10 +24,9 @@
   - [x] Visually verified legibility at `390x844` using `?demo=1` with real portrait photo.
 - [x] **Phase 4: Chapter 2 (Dil Se Dil Verse) & Chapter 3 (Landour — Beats a–g)**
   - [x] **Chapter 2** (`src/chapters/chapter2.js`): populated with user's 4 Devanagari lines (`"वो ताज़गी है जिससे फूल भी जले"` / `"चमक से चाँद भी ढले"` / `"है सादगी जैसे लोरी हो कोई"` / `"वो जैसे चाँदनी खिले"`) over Sakshi's portrait (`assets/photos/verse-sakshi.jpg`), positioned cleanly in the upper curtain space above her face on mobile and side-by-side editorial layout on desktop, with sequential timed + scroll poetic reveals, mood color/brightness shifts, and automatic crossfade into `dilSeDil` (`/assets/audio/dil-se-dil.mp3` + Test media upload slot, falling back smoothly to the piano prelude if the MP3 isn't added yet).
-  - [x] Chapter 3 beats `a`–`g`: cohesive warm Hinglish narrative written specifically for Sakshi's birthday (all DM/word-limit artifacts & stock rabbit/cow clutter removed); misty hills, valley blossoms & birds, steaming chai + `sakshi-saree-flash-landour.jpg` inset, waterfall, slow rain, peacock, and WebGL GLSL `rainToSnow` shader.
-- [x] **Phase 5: Chapter 4 (Gallery) & Chapter 5 (Calm River — For Your Smile)**
+  - [x] **Removed Middle Stock Chapters (`#chapter-landour` & `#chapter-tears` unmounted)** from [src/main.js](file:///c:/Users/Bhanu%20Bisht/OneDrive/Desktop/bzzz/src/main.js) per user request so every section focuses directly on Sakshi (`Opening Bouquet` -> `3D Cake` -> `22-Language Wishes` -> `Dil Se Dil Verse` -> `Gallery` -> `Typographic Portrait Finale`).
+- [x] **Phase 5: Chapter 4 (Gallery)**
   - [x] Editorial spread using Sakshi's real photos (`full-bleed` for `bh.jpg`, `inset` for `bl.jpg`) paired with `sakshi-saree-flash-landour.jpg` (`pair-left`) and `sakshi-saree-flash-curtains.jpg` (`pair-right`), slow scroll scale, tap-to-enlarge lightbox, and cohesive birthday captions.
-  - [x] Chapter 5 transformed into `"Calm River (For Your Smile)"` with WebGL `riverShimmer` shader brightening on her smile — removed sadness, crying/tears, tsunami, and slang so the entire closing arc stays joyful.
 - [x] **Phase 6: Audio Engine**
   - [x] Web Audio API + HTML5 Audio hybrid (`SoundDirector`), iOS unlock on `"Begin"`, preloads only `aaogeJabTum`, streams `barsoReMegha`, `dreamGirl`, and ambient tracks (`birdsong`, `waterfall`, `rain`, `wind`) on demand, handles `visibilitychange` interruptions, crossfades, and visible `"Mute"` + `"now playing"` bar.
 - [x] **Phase 7: Polish, Performance & Documentation**
