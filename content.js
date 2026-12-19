@@ -322,10 +322,10 @@ export const SITE_CONTENT = {
       },
     },
     ambient: {
-      birdsong: { src: "/assets/audio/ambient-birdsong.mp3", baseVolume: 0.14 },
-      waterfall: { src: "/assets/audio/ambient-waterfall.mp3", baseVolume: 0.16 },
-      rain: { src: "/assets/audio/ambient-rain.mp3", baseVolume: 0.24 },
-      wind: { src: "/assets/audio/ambient-wind.mp3", baseVolume: 0.12 },
+      birdsong: { src: "/assets/audio/ambient-birdsong.mp3", baseVolume: 0.14, enabled: false },
+      waterfall: { src: "/assets/audio/ambient-waterfall.mp3", baseVolume: 0.16, enabled: false },
+      rain: { src: "/assets/audio/ambient-rain.mp3", baseVolume: 0.24, enabled: false },
+      wind: { src: "/assets/audio/ambient-wind.mp3", baseVolume: 0.12, enabled: false },
     },
   },
 };

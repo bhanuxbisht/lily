@@ -227,7 +227,7 @@ export class SoundDirector {
 
   setAmbient(ambKey, volumeMultiplier = 1.0, fadeSec = 1.8) {
     const amb = this.config?.ambient?.[ambKey];
-    if (!amb || !this.unlocked) return;
+    if (!amb || amb.enabled === false || !amb.src || !this.unlocked) return;
     const target = amb.baseVolume * volumeMultiplier;
     if (target <= 0.002) {
       const ch = this.channels.get(`amb_${ambKey}`);
