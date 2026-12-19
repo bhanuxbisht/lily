@@ -204,8 +204,8 @@ export const SITE_CONTENT = {
   },
 
   // ---------------------------------------------------------------------------
-  // CHAPTER 5: CALM RIVER (FOR YOUR SMILE)
-  // Serene birthday blessing — calm river brightening with her smile.
+  // CHAPTER 5: CALM RIVER (IN YOUR OWN WORDS, ZERO SADNESS)
+  // Uses your exact Hinglish writing while dropping the tears/tsunami lines.
   // ---------------------------------------------------------------------------
   chapter5: {
     media: "/assets/media/calm-river.jpg",
@@ -214,17 +214,17 @@ export const SITE_CONTENT = {
       {
         id: "nature-happy",
         mood: "calm",
-        text: "Tu khush raha kar Sakshi — tabhi toh yeh hawa, pahad aur poori fitrat khil uthti hai, aur har din ek nayi taazgi se bhar jaata hai.",
+        text: "Tu khush rha kr tbhi pura nature animals aur surroundings khush rhenge , ek tazzgi rahegi hawa m wrna delhi jese haal hojayenge !",
       },
       {
         id: "river-smile",
         mood: "brighten",
-        text: "Nadi ke behte paani mein bhi ek alag si mithas aa jaati hai jab tu bina fikar ke muskuraati hai.",
+        text: "River ke pani m alg mithas hoti jb tu hasti",
       },
       {
-        id: "river-sparkle",
+        id: "think-of-nature",
         mood: "glint",
-        text: "Bas aise hi chhoti-chhoti khushiyon mein hasti aur chamakti rehna — kyunki teri ek hasi se poora aasman roshan ho jaata hai.",
+        text: "Toh malik bas aise hi hamesha khush rha kr , kyunki teri ek hasi se hi pura jagat aur nature khush rehta h !",
       },
     ],
   },

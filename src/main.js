@@ -18,6 +18,7 @@ import { createPreloader, createChapter0, createChapter1 } from './chapters/chap
 import { createChapterCake } from './chapters/chapterCake.js';
 import { createChapter2 } from './chapters/chapter2.js';
 import { createChapter4 } from './chapters/chapter4.js';
+import { createChapter5 } from './chapters/chapter5.js';
 import { createChapter6 } from './chapters/chapter6.js';
 import { createTestUploader } from './utils/testUploader.js';
 
@@ -137,6 +138,7 @@ async function bootstrap() {
   createChapter1(SITE_CONTENT, { parent: stage, sound, reducedMotion });
   createChapter2(SITE_CONTENT, { parent: stage, sound, reducedMotion });
   const ch4 = createChapter4(SITE_CONTENT, { parent: stage, reducedMotion });
+  createChapter5(SITE_CONTENT, { parent: stage, sound, petals, reducedMotion });
   const ch6 = createChapter6(SITE_CONTENT, {
     parent: stage,
     sound,

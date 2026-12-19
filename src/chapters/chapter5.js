@@ -136,6 +136,7 @@ export function createChapter5(content, { parent, sound, petals, reducedMotion }
     end: 'bottom 30%',
     onEnter: () => {
       active = true;
+      sound?.crossfadeMusic('aaogeJabTum', 0.44, 2.2);
       sound?.setAmbient('rain', 0, 2.0);
       sound?.setAmbient('wind', 0.45, 2.0);
       sound?.setAmbient('waterfall', 0.25, 2.0);
@@ -144,6 +145,7 @@ export function createChapter5(content, { parent, sound, petals, reducedMotion }
     },
     onEnterBack: () => {
       active = true;
+      sound?.crossfadeMusic('aaogeJabTum', 0.44, 2.0);
       if (!reducedMotion && !rafId) rafId = requestAnimationFrame(loop);
     },
     onLeave: () => {
