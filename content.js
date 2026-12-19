@@ -311,7 +311,7 @@ export const SITE_CONTENT = {
         src: "/assets/audio/dream-girl.mp3",
         label: "Dream Girl (Kisi Shayar Ki Ghazal)",
         preload: false,
-        startSec: 24,
+        startSec: 34,
         endSec: 88,
       },
     },
