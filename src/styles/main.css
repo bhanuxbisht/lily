@@ -280,6 +280,7 @@ body.locked {
   padding: var(--safe-top) 1.5rem calc(var(--safe-bottom) + 1.1rem);
   text-align: center;
   z-index: 10;
+  isolation: isolate;
   overflow: hidden;
   touch-action: pan-y;
 }
@@ -368,6 +369,9 @@ body.locked {
   position: relative;
   height: 115dvh;
   background-color: #080707;
+  z-index: 11;
+  isolation: isolate;
+  overflow: clip;
 }
 
 .cake-sticky {

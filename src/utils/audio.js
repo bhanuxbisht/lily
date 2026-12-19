@@ -78,41 +78,10 @@ export class SoundDirector {
       }
     } catch {}
 
-    // Gesture-prime all enabled chapter tracks synchronously inside the "Begin" tap
-    // so iOS Safari allows later scroll-triggered crossfades with zero NotAllowedError.
-    const tracks = this.config?.tracks || {};
-    const firstKey = tracks.chapter1Prelude ? 'chapter1Prelude' : 'aaogeJabTum';
-    for (const [key, track] of Object.entries(tracks)) {
-      if (!track?.src || track.enabled === false || key === firstKey) continue;
-      const entry = this.ensureChannel(key, track.src, {
-        loop: true,
-        label: track.label,
-        startSec: track.startSec || 0,
-        endSec: track.endSec ?? null,
-        preload: 'metadata',
-      });
-      if (entry.primed || entry.activated) continue;
-      entry.priming = true;
-      entry.el.muted = true;
-      entry.el.volume = 0;
-      const p = entry.el.play();
-      if (p && typeof p.then === 'function') {
-        p.then(() => {
-          entry.primed = true;
-          entry.priming = false;
-          // Only pause if the user hasn't already scrolled straight into this track
-          if (!entry.activated && this.activeMusicKey !== key) {
-            entry.el.pause();
-            entry.el.muted = this.muted;
-          }
-        }).catch(() => {
-          entry.priming = false;
-          entry.el.muted = this.muted;
-        });
-      } else {
-        entry.priming = false;
-      }
-    }
+    // No competing multi-track muted .play() storm inside "Begin" — on Android Chrome
+    // (e.g., Nothing Phone) firing 4 parallel .play() calls can starve hardware decoders.
+    // Instead, unlock() prepares AudioContext + iOS audioSession and lets the single active
+    // track play immediately via playChannel() with zero await before .play().
   }
 
   ensureChannel(key, src, { loop = true, label = '', startSec = 0, endSec = null, preload = 'none' } = {}) {
@@ -265,15 +234,17 @@ export class SoundDirector {
     }
 
     const wasPaused = entry.el.paused;
+    const boostedVol = Math.max(0, Math.min(1, volume * 1.25));
     if (wasPaused) {
+      const startVol = Math.min(boostedVol, 0.25);
       try {
-        entry.el.volume = 0.02;
+        entry.el.volume = startVol;
       } catch {}
-      entry.fadeTargetVol = 0.02;
+      entry.fadeTargetVol = startVol;
     }
 
     const playPromise = entry.el.play();
-    this.fadeGain(entry, volume, fadeSec);
+    this.fadeGain(entry, boostedVol, Math.min(fadeSec, 1.4));
 
     if (playPromise && typeof playPromise.then === 'function') {
       playPromise

@@ -38,7 +38,40 @@ function rootAssetsPlugin() {
         const filePath = path.join(assetsDir, cleanUrl);
         if (filePath.startsWith(assetsDir) && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
           const ext = path.extname(filePath).toLowerCase();
-          res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
+          const stat = fs.statSync(filePath);
+          const total = stat.size;
+          const contentType = mimeMap[ext] || 'application/octet-stream';
+          const range = req.headers.range;
+
+          res.setHeader('Content-Type', contentType);
+          res.setHeader('Accept-Ranges', 'bytes');
+
+          if (range) {
+            const match = /bytes=(\d*)-(\d*)/.exec(range);
+            const start = match && match[1] ? parseInt(match[1], 10) : 0;
+            const end = match && match[2] ? Math.min(total - 1, parseInt(match[2], 10)) : total - 1;
+            if (start >= total || start > end) {
+              res.statusCode = 416;
+              res.setHeader('Content-Range', `bytes */${total}`);
+              res.end();
+              return;
+            }
+            res.statusCode = 206;
+            res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+            res.setHeader('Content-Length', String(end - start + 1));
+            if (req.method === 'HEAD') {
+              res.end();
+              return;
+            }
+            fs.createReadStream(filePath, { start, end }).pipe(res);
+            return;
+          }
+
+          res.setHeader('Content-Length', String(total));
+          if (req.method === 'HEAD') {
+            res.end();
+            return;
+          }
           fs.createReadStream(filePath).pipe(res);
           return;
         }

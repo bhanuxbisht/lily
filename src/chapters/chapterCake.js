@@ -121,24 +121,38 @@ export function createChapterCake(content, { parent, sound, petals, reducedMotio
     }
   });
 
-  // Match #chapter-opening visibility lifecycle so cake stays visible anytime it's onscreen
-  ScrollTrigger.create({
-    trigger: section,
-    start: 'top bottom',
-    end: 'bottom top',
-    onEnter: () => cakeScene?.start(),
-    onEnterBack: () => cakeScene?.start(),
-    onLeave: () => cakeScene?.pause(),
-    onLeaveBack: () => cakeScene?.pause(),
-  });
-
-  // Trigger the 5-second wish countdown once when entering cake section
-  ScrollTrigger.create({
-    trigger: section,
-    start: 'top 60%',
-    end: 'bottom 20%',
-    onEnter: () => startAutoCountdown(),
-  });
+  // Strictly keep the 3D cake paused until it is genuinely onscreen (>= 45% visible),
+  // preventing simultaneous lily + cake rendering on tall Android screens (e.g., Nothing Phone)
+  // so the cake ALWAYS assembles freshly when scrolled to it.
+  if (typeof IntersectionObserver !== 'undefined') {
+    const cakeVisObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.intersectionRatio >= 0.35) {
+            cakeScene?.start();
+            startAutoCountdown();
+          } else if (entry.intersectionRatio <= 0.05) {
+            cakeScene?.pause();
+          }
+        }
+      },
+      { threshold: [0, 0.05, 0.35] }
+    );
+    cakeVisObserver.observe(section);
+  } else {
+    ScrollTrigger.create({
+      trigger: section,
+      start: 'top 55%',
+      end: 'bottom 20%',
+      onEnter: () => {
+        cakeScene?.start();
+        startAutoCountdown();
+      },
+      onEnterBack: () => cakeScene?.start(),
+      onLeave: () => cakeScene?.pause(),
+      onLeaveBack: () => cakeScene?.pause(),
+    });
+  }
 
   return { section, cakeScene };
 }

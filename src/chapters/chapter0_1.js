@@ -68,13 +68,29 @@ export function createChapter0(content, { parent, reducedMotion, onBegin }) {
     setTimeout(() => btn.classList.add('is-visible'), 2500);
   }
 
-  ScrollTrigger.create({
-    trigger: section,
-    start: 'top bottom',
-    end: 'bottom top',
-    onLeave: () => bouquet?.pause(),
-    onEnterBack: () => bouquet?.resume(),
-  });
+  if (typeof IntersectionObserver !== 'undefined') {
+    const heroObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            bouquet?.resume();
+          } else {
+            bouquet?.pause();
+          }
+        }
+      },
+      { threshold: 0.15 }
+    );
+    heroObserver.observe(section);
+  } else {
+    ScrollTrigger.create({
+      trigger: section,
+      start: 'top bottom',
+      end: 'bottom top',
+      onLeave: () => bouquet?.pause(),
+      onEnterBack: () => bouquet?.resume(),
+    });
+  }
 
   btn.addEventListener('click', () => {
     onBegin?.();
