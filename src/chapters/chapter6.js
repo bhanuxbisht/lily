@@ -727,10 +727,19 @@ export function createChapter6(content, { parent, sound, petals, reducedMotion, 
   ScrollTrigger.create({
     trigger: section,
     start: 'top 55%',
+    end: 'bottom 20%',
     onEnter: () => {
-      if (started) return;
-      started = true;
-      readyPromise.then(() => startRevealSequence());
+      if (!started) {
+        started = true;
+        readyPromise.then(() => startRevealSequence());
+      } else {
+        sound?.crossfadeMusic('dreamGirl', 0.52, 2.2);
+        petals?.setDensity(11, 0.14);
+      }
+    },
+    onEnterBack: () => {
+      sound?.crossfadeMusic('dreamGirl', 0.52, 2.2);
+      petals?.setDensity(11, 0.14);
     },
   });
 

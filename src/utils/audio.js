@@ -15,6 +15,9 @@ export class SoundDirector {
     this.unlocked = false;
     this.channels = new Map();
     this.activeMusicKey = null;
+    this.activeMusicVolume = 0.48;
+    this.pendingRetryKey = null;
+    this.gestureHookBound = false;
     this.nowPlayingEl = null;
     this.muteBtnEl = null;
     this.barEl = null;
@@ -38,8 +41,11 @@ export class SoundDirector {
     el.preload = 'auto';
     el.src = first.src;
     el.loop = true;
-    el.crossOrigin = 'anonymous';
-    this.channels.set(firstKey, { el, gain: null, source: null, analyser: null, loaded: false, label: first.label });
+    el.playsInline = true;
+    if (/^https?:\/\//i.test(first.src) && !first.src.startsWith(window.location.origin)) {
+      el.crossOrigin = 'anonymous';
+    }
+    this.channels.set(firstKey, { el, gain: null, source: null, analyser: null, loaded: false, label: first.label, startSec: 0, endSec: null });
     el.addEventListener('canplaythrough', () => {
       const ch = this.channels.get(firstKey);
       if (ch) ch.loaded = true;
@@ -59,6 +65,12 @@ export class SoundDirector {
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.value = this.muted ? 0 : 1;
         this.masterGain.connect(this.ctx.destination);
+        // Hardware-unlock Web Audio on iOS Safari inside the user tap
+        const buf = this.ctx.createBuffer(1, 1, 22050);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(this.masterGain);
+        src.start(0);
       }
       this.unlocked = true;
       this.barEl?.classList.add('is-visible');
@@ -73,7 +85,10 @@ export class SoundDirector {
     el.preload = 'none';
     el.src = src;
     el.loop = loop && endSec == null;
-    el.crossOrigin = 'anonymous';
+    el.playsInline = true;
+    if (/^https?:\/\//i.test(src) && !src.startsWith(window.location.origin)) {
+      el.crossOrigin = 'anonymous';
+    }
     const entry = { el, gain: null, source: null, analyser: null, loaded: false, failed: false, label, startSec, endSec };
 
     const seekToStartIfNeeded = () => {
@@ -137,6 +152,12 @@ export class SoundDirector {
       await this.ctx.resume().catch(() => {});
     }
 
+    if (isMusic) {
+      this.activeMusicKey = key;
+      this.activeMusicVolume = volume;
+      if (label) this.setNowPlaying(label);
+    }
+
     try {
       if (entry.el.paused) {
         if (startSec > 0 && entry.el.currentTime < startSec) {
@@ -145,16 +166,37 @@ export class SoundDirector {
         entry.el.volume = this.muted ? 0 : (entry.gain ? 1 : volume);
         await entry.el.play();
       }
+      if (this.pendingRetryKey === key) this.pendingRetryKey = null;
       this.fadeGain(entry, volume, fadeSec);
     } catch {
-      // Missing local audio file or autoplay restriction
+      // Queue seamless retry on next touch/tap if strict mobile browser blocked scroll-triggered play
+      if (isMusic) {
+        this.pendingRetryKey = key;
+        this.bindGestureRecovery();
+      }
     }
 
-    if (isMusic) {
-      this.activeMusicKey = key;
-      if (label) this.setNowPlaying(label);
-    }
     return entry;
+  }
+
+  bindGestureRecovery() {
+    if (this.gestureHookBound) return;
+    this.gestureHookBound = true;
+    const recover = async () => {
+      this.gestureHookBound = false;
+      window.removeEventListener('pointerdown', recover);
+      window.removeEventListener('touchend', recover);
+      if (this.ctx && this.ctx.state === 'suspended') {
+        await this.ctx.resume().catch(() => {});
+      }
+      const key = this.pendingRetryKey || this.activeMusicKey;
+      if (key && !this.muted) {
+        this.pendingRetryKey = null;
+        this.crossfadeMusic(key, this.activeMusicVolume || 0.48, 1.2);
+      }
+    };
+    window.addEventListener('pointerdown', recover, { passive: true, once: true });
+    window.addEventListener('touchend', recover, { passive: true, once: true });
   }
 
   fadeGain(entry, targetVol, durationSec = 1.6) {
@@ -349,6 +391,12 @@ export class SoundDirector {
     if (this.muteBtnEl) {
       this.muteBtnEl.textContent = this.muted ? 'Unmute' : 'Mute';
       this.muteBtnEl.setAttribute('aria-pressed', String(this.muted));
+    }
+    if (!this.muted && this.activeMusicKey && this.unlocked) {
+      const activeCh = this.channels.get(this.activeMusicKey);
+      if (activeCh?.el?.paused) {
+        this.crossfadeMusic(this.activeMusicKey, this.activeMusicVolume || 0.48, 0.8);
+      }
     }
   }
 
