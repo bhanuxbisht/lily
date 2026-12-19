@@ -212,6 +212,10 @@ async function bootstrap() {
   preloader.setProgress(1.0);
   ScrollTrigger.refresh();
   setTimeout(() => preloader.dismiss(), 260);
+  // Best-effort silent autoplay on browsers that allow unmuted playback on page load
+  if (window.scrollY < 100) {
+    sound.crossfadeMusic('chapter1Prelude', 0.46, 1.8);
+  }
 }
 
 bootstrap();

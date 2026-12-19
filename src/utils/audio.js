@@ -249,7 +249,37 @@ export class SoundDirector {
       this.activeMusicVolume = volume;
       if (label) this.setNowPlaying(this.unlocked ? label : `${label}`);
     }
-    if (!this.unlocked) return null;
+    if (!this.unlocked) {
+      if (isMusic && !this.autoplayTriedKeys?.has(key)) {
+        if (!this.autoplayTriedKeys) this.autoplayTriedKeys = new Set();
+        this.autoplayTriedKeys.add(key);
+        const probe = this.ensureChannel(key, src, { loop, label, startSec, endSec });
+        probe.activated = true;
+        probe.el.muted = false;
+        try { probe.el.volume = Math.max(0.25, Math.min(1, volume * 1.25)); } catch {}
+        const p = probe.el.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            this.unlocked = true;
+            this.activeMusicKey = key;
+            this.activeMusicVolume = volume;
+            if (this.muteBtnEl) {
+              this.muteBtnEl.textContent = this.muted ? 'Unmute' : 'Mute';
+              this.muteBtnEl.setAttribute('aria-pressed', String(this.muted));
+            }
+            if (label) this.setNowPlaying(label);
+            // Fade out any other track that might have auto-started
+            for (const [ok, ch] of this.channels.entries()) {
+              if (ok !== key && !ch.el.paused) ch.el.pause();
+            }
+          }).catch(() => {
+            // Browser requires a user gesture first; autoUnlock listener handles first tap anywhere
+            probe.activated = false;
+          });
+        }
+      }
+      return null;
+    }
     const entry = this.ensureChannel(key, src, { loop, label, startSec, endSec });
     if (entry.pauseTimer) {
       clearTimeout(entry.pauseTimer);
